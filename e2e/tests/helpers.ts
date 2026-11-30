@@ -188,7 +188,29 @@ export async function generate(page: Page, prompt: string): Promise<void> {
   // The questions step appears only when the extraction found gaps.
   await expect(questions.or(done)).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
   if (await questions.isVisible()) {
+    // Hold the answer until the drawing state is checked: the questions close and the progress
+    // shows in the middle of the canvas.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let sent = () => {};
+    const passed = new Promise<void>((resolve) => (sent = resolve));
+    const url = '**/api/ai/generate/continue';
+    await page.route(url, async (route) => {
+      await held;
+      await route.continue();
+      sent();
+    });
     await questions.getByRole('button', { name: 'Continue' }).click();
+    await expect(questions).toBeHidden();
+    await expect(
+      page
+        .getByRole('region', { name: 'Architecture canvas' })
+        .getByRole('status')
+        .filter({ hasText: 'Designing the architecture' }),
+    ).toBeVisible();
+    release();
+    await passed;
+    await page.unroute(url);
   }
   await expect(done).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
 }

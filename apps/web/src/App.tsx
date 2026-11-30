@@ -31,7 +31,7 @@ import { api, ApiError } from './api';
 import { errorCode, errorMessage, isTransient } from './errors';
 import { ClarifyCard } from './ClarifyCard';
 import { GeneratePanel, type GenerateInput } from './GeneratePanel';
-import type { StepId } from './GenerationStatus';
+import { GenerationStatus, type StepId } from './GenerationStatus';
 import { edgeTypes } from './edges';
 import {
   applyLayout,
@@ -1298,7 +1298,9 @@ export function App() {
           onDrop={onCanvasDrop}
         >
           {clarify && (
-            <div className="overlay">
+            // Hidden, not removed, while the design is drawn: if a retryable error stops it, the
+            // card comes back with the user's answers and edits.
+            <div className="overlay" hidden={step !== undefined}>
               <ClarifyCard
                 key={clarify.operationId}
                 questions={clarify.questions}
@@ -1307,6 +1309,17 @@ export function App() {
                 onContinue={(answers, reqs) => continueWith(clarify, answers, reqs)}
                 onCancel={cancel}
                 disabled={busy}
+              />
+            </div>
+          )}
+          {step && startedAt !== undefined && (
+            <div className="gen-overlay">
+              <GenerationStatus
+                step={step}
+                startedAt={startedAt}
+                typicalSeconds={typicalSeconds}
+                cancellable={cancellable}
+                onCancel={cancel}
               />
             </div>
           )}
@@ -1422,12 +1435,8 @@ export function App() {
               <GeneratePanel
                 hasDiagram={Boolean(project?.nodes.length)}
                 busy={busy}
-                cancellable={cancellable}
-                step={step}
-                startedAt={startedAt}
-                typicalSeconds={typicalSeconds}
+                generating={step !== undefined}
                 onGenerate={generate}
-                onCancel={cancel}
               />
               {project && selected && (
                 <Details
