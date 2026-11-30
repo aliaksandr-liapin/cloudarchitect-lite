@@ -48,7 +48,7 @@ switched on for the generation.
 | VR-009 | error   | EC2, RDS, Aurora, ElastiCache or EFS outside a VPC                                                    |
 | VR-010 | error   | A database or cache in a public subnet                                                                |
 | VR-011 | warning | Clients upload to S3 without a stated authorization (presigned URL or Cognito)                        |
-| VR-012 | warning | A requirement that no component or connector serves                                                   |
+| VR-012 | warning | A requirement that no component or connector serves (not a question answered **You decide**)          |
 | VR-013 | info    | A component linked to no requirement (monitoring and security services excepted)                      |
 | VR-014 | warning | A service AWS has deprecated or retired, or whose status is unknown                                   |
 | VR-015 | info    | A component the catalog does not know (shown with a **?** tile)                                       |

@@ -1,5 +1,13 @@
 import type { CatalogSnapshot, CloudService } from './catalog.js';
-import type { ArchEdge, ArchNode, Container, Finding, Project, Severity } from './project.js';
+import type {
+  ArchEdge,
+  ArchNode,
+  Container,
+  Finding,
+  Project,
+  Requirement,
+  Severity,
+} from './project.js';
 import { LIMITS } from './project.js';
 import { TOGGLE_REQUIREMENT_IDS, type DesignToggles } from './toggles.js';
 
@@ -19,12 +27,17 @@ type Draft = Omit<
   Partial<Pick<Finding, 'nodeIds' | 'edgeIds' | 'containerIds' | 'requirementIds' | 'evidence'>>;
 
 interface Ctx {
+  audience: 'editor' | 'repair';
   project: Project;
   catalog: CatalogSnapshot;
   services: Map<string, CloudService>;
   nodes: Map<string, ArchNode>;
   containers: Map<string, Container>;
 }
+
+/** A clarifying question answered "You decide": the gateway stores it as an inferred requirement. */
+const leftToArchitect = (r: Requirement) =>
+  r.provenance === 'clarification' && r.status === 'inferred';
 
 type Rule = { id: string; severity: Severity; check: (ctx: Ctx) => Draft[] };
 
@@ -320,14 +333,20 @@ const RULES: Rule[] = [
         ...ctx.project.nodes.flatMap((n) => n.requirementIds),
         ...ctx.project.edges.flatMap((e) => e.requirementIds),
       ]);
-      return ctx.project.requirements
-        .filter((r) => r.status !== 'open' && !covered.has(r.id))
-        .map((r) => ({
-          ruleId: 'VR-012',
-          severity: 'warning',
-          requirementIds: [r.id],
-          explanation: `Requirement ${r.id} is not covered by any component or connection.`,
-        }));
+      return (
+        ctx.project.requirements
+          .filter((r) => r.status !== 'open' && !covered.has(r.id))
+          // A question answered "You decide" repeats the question, not a decision a component can
+          // serve; the editor does not warn about the user's own click (#79). The repair turn still
+          // gets it, so generation stays as measured.
+          .filter((r) => ctx.audience === 'repair' || !leftToArchitect(r))
+          .map((r) => ({
+            ruleId: 'VR-012',
+            severity: 'warning',
+            requirementIds: [r.id],
+            explanation: `Requirement ${r.id} is not covered by any component or connection.`,
+          }))
+      );
     },
   },
   {
@@ -751,8 +770,18 @@ function structural(ctx: Ctx): Draft[] {
 }
 
 /** Runs all deterministic checks. Pure: same input → same findings, in a stable order. */
-export function validateProject(project: Project, catalog: CatalogSnapshot): Finding[] {
+/** Who reads the findings: the editor (default) or the AI repair turn (see EDITOR_ONLY_RULES). */
+export interface ValidateOptions {
+  audience?: 'editor' | 'repair';
+}
+
+export function validateProject(
+  project: Project,
+  catalog: CatalogSnapshot,
+  { audience = 'editor' }: ValidateOptions = {},
+): Finding[] {
   const ctx: Ctx = {
+    audience,
     project,
     catalog,
     services: new Map(catalog.services.map((s) => [s.id, s])),

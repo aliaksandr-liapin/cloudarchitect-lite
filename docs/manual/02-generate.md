@@ -22,7 +22,8 @@ Generation lives at the top of the side panel, in **Generate from a description*
 ## Clarifying questions
 
 When the description leaves something open, the AI asks up to three short questions. Pick an
-answer, type your own, or choose **You decide**. You can also edit the list of requirements here.
+answer, type your own, or choose **You decide** to let the AI choose (no warning is raised for
+it later). You can also edit the list of requirements here.
 Press **Continue** to draw. The questions close while the design is drawn; if it fails with an
 error you can retry, they come back with your answers.
 
