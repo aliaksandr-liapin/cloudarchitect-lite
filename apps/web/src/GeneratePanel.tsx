@@ -1,7 +1,6 @@
 import { LIMITS, type DesignToggles } from '@cloudarchitect/domain';
 import { useState } from 'react';
 import { DEMO, DEMO_GENERATE_MESSAGE, DEMO_GENERATE_TITLE, INSTALL_URL } from './demo';
-import { GenerationStatus, type StepId } from './GenerationStatus';
 
 type Flag = Exclude<keyof DesignToggles, 'disasterRecovery'>;
 
@@ -26,23 +25,14 @@ export interface GenerateInput {
 export function GeneratePanel({
   hasDiagram,
   busy,
+  generating = false,
   onGenerate,
-  onCancel,
-  step,
-  startedAt,
-  typicalSeconds,
-  cancellable = true,
 }: {
   hasDiagram: boolean;
   busy: boolean;
+  /** A generation is running; its progress and Cancel are shown over the canvas. */
+  generating?: boolean;
   onGenerate(input: GenerateInput): void;
-  onCancel(): void;
-  step?: StepId;
-  startedAt?: number;
-  /** Typical total wait for the chosen model, shown while reading and designing. */
-  typicalSeconds?: number;
-  /** False once the request can no longer be aborted (its response is being applied). */
-  cancellable?: boolean;
 }) {
   const [prompt, setPrompt] = useState('');
   const [toggles, setToggles] = useState<DesignToggles>({});
@@ -62,7 +52,7 @@ export function GeneratePanel({
       <label className="field">
         <span className="sr-only">Describe your application</span>
         <textarea
-          rows={5}
+          rows={8}
           maxLength={LIMITS.maxPromptChars}
           placeholder="Describe your application: what it does, who uses it, what matters most."
           value={prompt}
@@ -129,14 +119,8 @@ export function GeneratePanel({
             Install CloudArchitect Lite
           </a>
         </div>
-      ) : step && startedAt !== undefined ? (
-        <GenerationStatus
-          step={step}
-          startedAt={startedAt}
-          typicalSeconds={typicalSeconds}
-          cancellable={cancellable}
-          onCancel={onCancel}
-        />
+      ) : generating ? (
+        <p className="muted small">Generating… progress is shown on the canvas.</p>
       ) : busy ? (
         <p className="muted small">Working…</p>
       ) : (

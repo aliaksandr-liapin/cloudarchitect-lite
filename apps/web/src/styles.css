@@ -760,6 +760,12 @@ table.models caption {
   color: var(--text);
   resize: vertical;
 }
+.generate textarea {
+  /* Grows with the description, so what was typed stays in view; scrolls past half the screen. */
+  field-sizing: content;
+  min-height: calc(8lh + 14px);
+  max-height: 50vh;
+}
 .generate .field {
   margin: 0 0 8px;
 }
@@ -902,6 +908,32 @@ button.mark:not(:disabled):hover {
   padding: 24px 16px;
   overflow: auto;
   background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.overlay[hidden] {
+  display: none;
+}
+/* Generation progress, in the middle of the canvas so it is seen even with the side panel hidden. */
+.gen-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  pointer-events: none;
+}
+.gen-overlay .gen-status {
+  pointer-events: auto;
+  width: min(380px, 100%);
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.gen-overlay .gen-current {
+  font-size: 16px;
 }
 .clarify {
   width: min(640px, 100%);

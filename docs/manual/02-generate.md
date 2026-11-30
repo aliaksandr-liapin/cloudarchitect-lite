@@ -23,14 +23,15 @@ Generation lives at the top of the side panel, in **Generate from a description*
 
 When the description leaves something open, the AI asks up to three short questions. Pick an
 answer, type your own, or choose **You decide**. You can also edit the list of requirements here.
-Press **Continue** to draw.
+Press **Continue** to draw. The questions close while the design is drawn; if it fails with an
+error you can retry, they come back with your answers.
 
 ![Clarifying questions with suggested answers and the editable requirements](images/generate-questions.png)
 
 ## The result
 
-The design appears after about 30 to 65 seconds, depending on the model. A progress line shows
-each step, and **Cancel** stops it.
+The design appears after about 30 to 65 seconds, depending on the model. Progress shows in the
+middle of the canvas, step by step, with the time so far; **Cancel** there stops it.
 
 - It uses only services from a curated catalog of 38 AWS services, placed in containers (cloud,
   region, VPC, Availability Zone, subnet). A service the catalog does not know is shown as
