@@ -280,6 +280,36 @@ describe('validateProject', () => {
     expect(ruleIds(p)).toEqual(expect.arrayContaining(['VR-012', 'VR-013', 'VR-014', 'VR-015']));
   });
 
+  it('VR-012: a question left to the architect (You decide) is not reported in the editor', () => {
+    const p = base({
+      requirements: [
+        {
+          id: 'C-auth-methods',
+          text: 'How do users sign in? (decided by the architect)',
+          type: 'functional',
+          status: 'inferred',
+          provenance: 'clarification',
+        },
+        {
+          id: 'C-user-scale',
+          text: 'How many users? About 500',
+          type: 'functional',
+          status: 'confirmed',
+          provenance: 'clarification',
+        },
+      ],
+    });
+    const vr012 = (audience?: 'editor' | 'repair') =>
+      validateProject(p, catalog, audience && { audience })
+        .filter((f) => f.ruleId === 'VR-012')
+        .flatMap((f) => f.requirementIds);
+    // An answered question is still a requirement the design must serve.
+    expect(vr012()).toEqual(['C-user-scale']);
+    expect(vr012('editor')).toEqual(['C-user-scale']);
+    // The repair turn still gets both, so generation stays as measured.
+    expect(vr012('repair')).toEqual(['C-auth-methods', 'C-user-scale']);
+  });
+
   it('VR-007: missing CloudWatch is reported', () => {
     const p = base({
       nodes: [

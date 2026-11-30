@@ -192,7 +192,7 @@ async function build(
     text: res.text,
     messages: [...messages],
     usage,
-    findings: validateProject(parsed.data, catalog),
+    findings: validateProject(parsed.data, catalog, { audience: 'repair' }),
   };
 }
 

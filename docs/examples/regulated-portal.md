@@ -47,15 +47,10 @@ Added by the AI, marked as inferred for you to review (10):
 
 ## Findings
 
-5 from the 26 rules ([what they check](../manual/05-findings.md#the-rules)):
+2 from the 26 rules ([what they check](../manual/05-findings.md#the-rules)):
 
 - **warning** VR-003: Application Load Balancer is reachable from the internet without a stated authentication mechanism. Add a Cognito, IAM or Lambda authorizer (or Cognito/OIDC authentication on the ALB).
-- **warning** VR-012: Requirement C-compliance is not covered by any component or connection.
-- **warning** VR-012: Requirement C-auth-methods is not covered by any component or connection.
-- **warning** VR-012: Requirement C-availability-target is not covered by any component or connection.
 - **info** VR-015: Amazon ECR is not in the verified catalog. Replace it with a catalog service or keep it as an explicitly unverified component.
-
-_The VR-012 warnings come from the questions answered **You decide**: each question is kept as a requirement, and no component is linked to it yet. Linking one in [Details](../manual/04-edit-by-hand.md#details-and-settings) clears the warning._
 
 ## How it was made
 

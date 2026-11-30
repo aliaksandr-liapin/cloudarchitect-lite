@@ -47,11 +47,7 @@ Added by the AI, marked as inferred for you to review (8):
 
 ## Findings
 
-1 from the 26 rules ([what they check](../manual/05-findings.md#the-rules)):
-
-- **warning** VR-012: Requirement C-user-scale is not covered by any component or connection.
-
-_The VR-012 warnings come from the questions answered **You decide**: each question is kept as a requirement, and no component is linked to it yet. Linking one in [Details](../manual/04-edit-by-hand.md#details-and-settings) clears the warning._
+None: all 26 rules pass.
 
 ## How it was made
 

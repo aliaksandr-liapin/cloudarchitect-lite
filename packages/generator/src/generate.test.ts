@@ -305,6 +305,28 @@ describe('generateArchitecture', () => {
     ).rejects.toBeInstanceOf(GenerationError);
   });
 
+  it('still sends uncovered You-decide requirements to repair (VR-012 is editor-only for them)', async () => {
+    const { llm, requests } = fake(graph(true));
+    const r = await generateArchitecture(
+      llm,
+      awsCatalog,
+      input({
+        questions: [
+          { topic: 'auth-methods', text: 'How do users sign in?', suggestions: ['Email', 'SSO'] },
+        ],
+        answers: { 'auth-methods': YOU_DECIDE },
+      }),
+    );
+    expect(requests).toHaveLength(2);
+    expect(JSON.stringify(requests[1]?.messages.at(-1))).toContain('C-auth-methods');
+    // The editor does not show it.
+    expect(
+      validateProject(r.project, awsCatalog).filter((f) =>
+        f.requirementIds.includes('C-auth-methods'),
+      ),
+    ).toEqual([]);
+  });
+
   it('never sends info findings to repair', async () => {
     const g = graph(true);
     const infoOnly = { ...g, nodes: [...g.nodes, node('table', 'aws.dynamodb', ['R1'])] };
