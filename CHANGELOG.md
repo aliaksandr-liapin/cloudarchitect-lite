@@ -4,6 +4,8 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
 ### Added
 
 - Docs: a gallery of example designs ([docs/examples/](docs/examples/README.md)): four designs generated with Claude Sonnet 5.5 from test-scenario descriptions, each with the questions asked, the requirements, the diagram, the findings and the project JSON to import ([#34](https://github.com/aliaksandr-liapin/cloudarchitect-lite/issues/34)).
@@ -40,6 +42,11 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 - Editor: if the layout engine fails to load (for example on a flaky connection), a message says so instead of an empty canvas or an Auto layout button that does nothing; trying again loads it afresh.
 - Editor: on Windows and Linux, Delete and Backspace stopped deleting after Ctrl+Z until the page was reloaded.
 - Editor: Backspace or Delete no longer hides a node or container while the design keeps it. Deletes now go through the design, its findings and the export.
+- Model comparison: the Gemini 4 Argon note no longer mentions the November introductory price, which ended on 2026-11-30.
+
+### Security
+
+- Development dependency `minimatch` updated to 11.0.10 (low-severity advisory; used only by the linters, not shipped in the images).
 
 ## [0.3.1] - 2026-11-11
 
@@ -151,7 +158,8 @@ First tagged pre-alpha. AI generation is not implemented yet.
 - CI: lint, typecheck, tests, build, eval harness, image builds with Trivy scans, install smoke test, CodeQL (fails on any finding), `pnpm audit`, gitleaks; release workflow with SBOM and build provenance.
 - Apache-2.0 license, NOTICE, code of conduct, support guide; README screenshots and an illustrated setup guide (`pnpm screenshots` regenerates them).
 
-[Unreleased]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.2.0...v0.2.1

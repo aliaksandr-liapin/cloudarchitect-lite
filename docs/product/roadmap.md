@@ -17,7 +17,7 @@ four weeks, each with its own hook, a LinkedIn post and a dev.to article
 ([dev.to/aliaksandrliapin](https://dev.to/aliaksandrliapin)). Building-in-public posts (design
 decisions, ADRs, eval numbers, bug stories) fill the weeks between releases.
 
-**Now:** 0.3.1 is out (released 2026-11-11, a fix release on top of 0.3.0). Next: 0.4, Edit by hand (reordered 2026-11-16, see below).
+**Now:** 0.4.0 is out (released 2026-12-08, Edit by hand). Next: 0.5, Second opinion.
 
 ```mermaid
 gantt
@@ -29,8 +29,8 @@ gantt
     Prototype and AI, Gate A passed      :done,   p02, 2026-10-13, 2026-10-26
     0.2 Public MVP, released 2026-11-04  :done,   r02, 2026-10-27, 2026-11-04
     0.3 Claude vs GPT vs Gemini          :done,   r03, 2026-11-05, 2026-11-10
+    0.4 Edit by hand, released 2026-12-08 :done,  r04, 2026-11-17, 2026-12-08
     section Next
-    0.4 Edit by hand                     :active, r04, 2026-11-17, 2027-01-20
     0.5 Second opinion                   :        r05, 2027-01-21, 2027-02-17
     0.6 Edit with AI                     :        r06, 2027-02-18, 2027-03-17
     section Later
@@ -53,7 +53,7 @@ hosted Privacy Policy and Terms).
 |---|---|---|---|---|
 | 0.2 | ✅ 2026-11-04 | **Public MVP** (released: 0.2.0, 0.2.1) | Repository public; README with demo GIF; clickable editor demo on GitHub Pages; one-command install (tested on macOS and Linux; Windows expected to work, not hand-tested yet); PNG/SVG/JSON export; hosted-only leftovers dropped (free credits, kill switch, Cloudflare deploy) | "Describe your app, get an AWS architecture checked against 25 rules, on your own key" · How the catalog stops an LLM from inventing cloud services |
 | 0.3 | ✅ 2026-11-10 | **Claude vs GPT vs Gemini** (released: 0.3.0, then 0.3.1 on 2026-11-11) | Claude, OpenAI and Gemini, two models each (four listed after the owner's bar); public blind benchmark with a three-provider review panel ([report](phase3-provider-benchmark.md), [design](../superpowers/specs/2026-10-26-multi-provider-ai-design.md)) | "Three AIs designed the same systems: here is who won" · Benchmarking LLMs on architecture design |
-| 0.4 | 2026-12-08 (planned; moved up from Jan 2027) | **Edit by hand** | The P0 manual editing the MVP skipped (FR-005, FR-014, US-04): add services and containers from the catalog, connect, re-plug and edit connectors, delete, undo/redo, set component and connector settings (encryption, auth, dead-letter queue and so on); findings update on every edit and show as markers on components; a not-connected check (VR-026); Add, Findings, Versions and AI model as tool windows; an illustrated user manual with generated screenshots | "Draw it yourself and watch the rules react" |
+| 0.4 | ✅ 2026-12-08 | **Edit by hand** (released: 0.4.0) | The P0 manual editing the MVP skipped (FR-005, FR-014, US-04): add services and containers from the catalog, connect, re-plug and edit connectors, delete, undo/redo, set component and connector settings (encryption, auth, dead-letter queue and so on); findings update on every edit and show as markers on components; a not-connected check (VR-026); Add, Findings, Versions and AI model as tool windows; an illustrated user manual with generated screenshots | "Draw it yourself and watch the rules react" |
 | 0.5 | Feb 2027 | **Second opinion** | Review (FR-021): AI critique of any diagram; Mermaid export | "Your diagram, reviewed by AI, rendered in your README" · Rule checks vs AI review |
 | 0.6 | Mar 2027 | **Edit with AI** | AI edit of the existing diagram ("add a cache in front of the database"), built on 0.4's edit operations and undo. OpenAI strict-mode schema conversion does not support `z.record` or unions, and the patch schema uses both: the OpenAI adapter needs work first | Diff-based AI editing of a graph |
 | 0.7 | Apr 2027 | **Cost estimate** | Monthly AWS cost estimate per diagram from traffic assumptions | "What will this architecture cost?" |
