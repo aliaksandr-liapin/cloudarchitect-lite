@@ -167,7 +167,7 @@ export const MODEL_OPTIONS: readonly ModelOption[] = [
     model: 'gemini-4-argon',
     label: 'Gemini 4 Argon',
     summary:
-      'Passed every automated check; one critical defect in 9 reviewed designs. Highest cost of the listed models at the December price ($4/$20); about half until 2026-11-30 ($2/$10).',
+      'Passed every automated check; one critical defect in 9 reviewed designs. Highest cost of the listed models ($4/$20 per million tokens).',
     repairTurns: 0,
     benchmark: {
       ...MEASURED,

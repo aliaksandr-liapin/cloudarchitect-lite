@@ -20,13 +20,13 @@ You need [Docker](https://docs.docker.com/get-docker/) and an API key from Anthr
 macOS and Linux:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/aliaksandr-liapin/cloudarchitect-lite/v0.3.1/compose.yaml && docker compose up
+curl -fsSLO https://raw.githubusercontent.com/aliaksandr-liapin/cloudarchitect-lite/v0.4.0/compose.yaml && docker compose up
 ```
 
 Windows (PowerShell):
 
 ```powershell
-curl.exe -fsSLO https://raw.githubusercontent.com/aliaksandr-liapin/cloudarchitect-lite/v0.3.1/compose.yaml; docker compose up
+curl.exe -fsSLO https://raw.githubusercontent.com/aliaksandr-liapin/cloudarchitect-lite/v0.4.0/compose.yaml; docker compose up
 ```
 
 Open the setup link printed in the terminal. A short wizard checks your keys, lets you pick models and sets your daily and monthly spending limits. Then the editor is at <http://localhost:8080>.
@@ -61,7 +61,7 @@ Small samples (9 to 12 reviewed designs per model), AI reviewers, prices checked
 
 - Plain-English description, clarifying questions and design-priority toggles (serverless-first, backups, disaster recovery, high availability, cost-optimized, security hardening).
 - AWS diagrams with official icons, containers and 26 validation rules with findings.
-- Editor: drag, resize, auto layout, light and dark theme, and versions that keep earlier diagrams. Since 0.4 (unreleased): add, connect and delete by hand, component settings, undo and redo, finding markers on components, and Add, Findings, Versions and AI model as windows you open only when you need them.
+- Editor: drag, resize, auto layout, light and dark theme, and versions that keep earlier diagrams. Since 0.4: add, connect and delete by hand, component settings, undo and redo, finding markers on components, and Add, Findings, Versions and AI model as windows you open only when you need them.
 - Import and export JSON; export PNG and SVG.
 - Self-hosted with Docker on your own Anthropic, OpenAI or Gemini key (one is enough), with daily and monthly spending limits that count all providers together.
 - Choice of four measured models from three providers: Claude Haiku 5.5, Claude Sonnet 5.5, GPT-6.1 Sol and Gemini 4 Argon. Scores, cost and wait are in the [benchmark table](#claude-vs-gpt-vs-gemini); method and caveats: [benchmark report](docs/product/phase3-provider-benchmark.md).
