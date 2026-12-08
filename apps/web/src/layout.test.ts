@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { samples } from '@cloudarchitect/catalog';
 import { migrateProject, type Project } from '@cloudarchitect/domain';
 import { describe, expect, it } from 'vitest';
@@ -270,6 +271,142 @@ describe('layout', () => {
       const allLegacy = { ...laid, nodes: laid.nodes.map((n) => ({ ...n, size: undefined })) };
       expect((await recoverRoutes(allLegacy)).size).toBe(0);
     });
+  });
+});
+
+describe('outside actors that only receive connectors (#85)', () => {
+  const saas = migrateProject(
+    JSON.parse(
+      readFileSync(new URL('../../../docs/examples/saas-containers.json', import.meta.url), 'utf8'),
+    ),
+  );
+  const base = { requirementIds: [], position: { x: 0, y: 0 } };
+  const svc = (id: string, serviceId: string) => ({
+    ...base,
+    id,
+    provider: 'aws',
+    label: id,
+    purpose: id,
+    rationale: id,
+    serviceId,
+    containerId: 'region',
+  });
+  const actor = (id: string, kind: 'user' | 'third-party') => ({
+    ...base,
+    id,
+    provider: 'aws',
+    label: id,
+    purpose: id,
+    rationale: id,
+    external: { kind, name: id },
+  });
+  const edge = (id: string, source: string, target: string, label: string) => ({
+    id,
+    source,
+    target,
+    kind: 'invoke',
+    label,
+    requirementIds: [],
+  });
+  /** The camera-club design from #85: Cognito federates to Google, an actor that only receives. */
+  const camera = migrateProject({
+    ...saas,
+    containers: [
+      { id: 'cloud', kind: 'aws-cloud', label: 'AWS Cloud' },
+      { id: 'region', kind: 'region', parentId: 'cloud', label: 'us-east-1' },
+    ],
+    nodes: [
+      actor('members', 'user'),
+      svc('cdn', 'aws.cloudfront'),
+      svc('site', 'aws.s3'),
+      svc('api', 'aws.apigateway'),
+      svc('auth', 'aws.cognito'),
+      svc('handlers', 'aws.lambda'),
+      svc('photos', 'aws.s3'),
+      svc('thumbs', 'aws.lambda'),
+      svc('db', 'aws.dynamodb'),
+      actor('google', 'third-party'),
+    ],
+    edges: [
+      edge('e1', 'members', 'cdn', 'browse'),
+      edge('e2', 'cdn', 'site', 'origin'),
+      edge('e3', 'members', 'api', 'API calls'),
+      edge('e4', 'members', 'auth', 'sign in'),
+      edge('e5', 'api', 'auth', 'validate token'),
+      edge('e6', 'api', 'handlers', 'invoke'),
+      edge('e7', 'handlers', 'db', 'comments'),
+      edge('e8', 'handlers', 'photos', 'presigned upload URL'),
+      edge('e9', 'photos', 'thumbs', 'ObjectCreated'),
+      edge('e10', 'thumbs', 'photos', 'thumbnails'),
+      edge('e11', 'auth', 'google', 'Federate Google authentication'),
+    ],
+  });
+
+  const absRect = (p: Project, id: string): Rect => {
+    const n = p.nodes.find((k) => k.id === id);
+    if (n) {
+      const o = containerOrigin(p, n.containerId);
+      return { x: o.x + n.position.x, y: o.y + n.position.y, ...n.size! };
+    }
+    const c = p.containers.find((k) => k.id === id)!;
+    const o = containerOrigin(p, c.parentId);
+    return { x: o.x + c.position!.x, y: o.y + c.position!.y, ...c.size! };
+  };
+  const center = (r: Rect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+  /** Whether the segment a→b (axis-aligned) passes through the inside of rect r. */
+  const crosses = (a: { x: number; y: number }, b: { x: number; y: number }, r: Rect) =>
+    Math.max(a.x, b.x) > r.x + 1 &&
+    Math.min(a.x, b.x) < r.x + r.width - 1 &&
+    Math.max(a.y, b.y) > r.y + 1 &&
+    Math.min(a.y, b.y) < r.y + r.height - 1;
+
+  it('puts Google sign-in next to Member authentication, outside the AWS container', async () => {
+    const { project: laid } = await applyLayout(camera);
+    const google = absRect(laid, 'google');
+    const auth = absRect(laid, 'auth');
+    const cloud = absRect(laid, 'cloud');
+    expect(google.y).toBeGreaterThanOrEqual(cloud.y + cloud.height);
+    expect(Math.abs(center(google).x - center(auth).x)).toBeLessThanOrEqual(NODE_SIZE.width);
+    for (const n of laid.nodes)
+      if (n.id !== 'google') expect(intersects(google, absRect(laid, n.id))).toBe(false);
+  });
+
+  it('routes each connector to such an actor orthogonally, around every other component', async () => {
+    for (const p of [camera, saas]) {
+      const { project: laid, routes } = await applyLayout(p);
+      const into = laid.edges.filter((e) => e.target === 'google' || e.target === 'payments');
+      expect(into.length).toBeGreaterThan(0);
+      for (const e of into) {
+        const { points, label } = routes.get(e.id)!;
+        for (let i = 1; i < points.length; i++) {
+          const [a, b] = [points[i - 1]!, points[i]!];
+          expect(a.x === b.x || a.y === b.y).toBe(true);
+          for (const n of laid.nodes)
+            if (n.id !== e.source && n.id !== e.target)
+              expect(crosses(a, b, absRect(laid, n.id)), `${e.id} crosses ${n.id}`).toBe(false);
+        }
+        const end = absRect(laid, e.target);
+        expect(points.at(-1)!.y).toBeCloseTo(end.y);
+        if (label)
+          for (const n of laid.nodes) expect(intersects(label, absRect(laid, n.id))).toBe(false);
+      }
+    }
+  });
+
+  it('keeps the payments API close to the services that call it', async () => {
+    const { project: laid } = await applyLayout(saas);
+    const payments = center(absRect(laid, 'payments'));
+    const callers = laid.edges.filter((e) => e.target === 'payments').map((e) => e.source);
+    const nearest = Math.min(
+      ...callers.map((id) => Math.abs(center(absRect(laid, id)).x - payments.x)),
+    );
+    expect(nearest).toBeLessThanOrEqual(NODE_SIZE.width);
+  });
+
+  it('recovers the same routes after a reload', async () => {
+    const { project: laid, routes } = await applyLayout(camera);
+    const recovered = await recoverRoutes(laid);
+    expect(recovered.get('e11')).toEqual(routes.get('e11'));
   });
 });
 

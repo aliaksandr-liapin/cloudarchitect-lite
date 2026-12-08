@@ -69,3 +69,6 @@ up to the container around it. Undo brings everything back.
 
 **Auto layout** in the toolbar arranges the whole diagram and its connectors again. Moving things
 by hand keeps your positions.
+
+An outside actor that only receives connectors, such as an identity provider or a payments API that
+your services call, is placed just below the AWS container, under the component that calls it.
