@@ -4,6 +4,10 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Fixed
+
+- Auto layout: an outside actor that only receives connectors (for example an identity provider or a payments API your services call) is now placed just below the AWS container, under the component that calls it, instead of after the whole diagram at the end of a long connector ([#85](https://github.com/aliaksandr-liapin/cloudarchitect-lite/issues/85)). The gallery image of the SaaS example is updated.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added

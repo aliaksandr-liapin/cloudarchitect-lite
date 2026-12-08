@@ -124,9 +124,162 @@ export function toElkGraph(project: Project): ElkNode {
 /** A project needs auto-layout when it has never been laid out (containers without sizes). */
 export const needsLayout = (p: Project) => p.containers.some((c) => !c.size || !c.position);
 
+/**
+ * Outside actors at the top level that only receive connectors, all from nodes inside containers
+ * (a called identity provider or payments API). ELK would put such a sink after the whole AWS
+ * container, far from its caller (#85), so they are placed by `placeCalledActors` instead.
+ */
+function calledActors(project: Project): Set<string> {
+  const byId = new Map(project.nodes.map((n) => [n.id, n]));
+  const called = new Set<string>();
+  for (const n of project.nodes) {
+    if (!n.external || n.containerId) continue;
+    const incoming = project.edges.filter((e) => e.target === n.id);
+    if (!incoming.length || project.edges.some((e) => e.source === n.id)) continue;
+    if (incoming.every((e) => byId.get(e.source)?.containerId)) called.add(n.id);
+  }
+  return called;
+}
+
+/** Room between the container and a called actor: enough for a two-line label. */
+const ACTOR_DROP = 96;
+/** Distance from the caller's right side to the connector's vertical run: middle of the gap between layers. */
+const LANE_OFFSET = 48;
+
+type Rect = { x: number; y: number; width: number; height: number };
+const overlaps = (a: Rect, b: Rect) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/**
+ * Places each called actor just below the top-level container that holds its first caller, under
+ * the gap to the right of that caller, and routes each connector to it: out of the caller's right
+ * side, down that gap and into the actor's top. A gap that another box blocks is tried on the
+ * caller's left instead; if both are blocked the connector gets no route and is drawn as a
+ * smoothstep. `boxes` gains the actors' boxes; `routes` gains their connectors.
+ */
+function placeCalledActors(
+  project: Project,
+  actors: Set<string>,
+  boxes: Map<string, ElkNode>,
+  routes: Map<string, EdgeRoute>,
+) {
+  const parentOf = new Map<string, string | undefined>([
+    ...project.containers.map((c) => [c.id, c.parentId] as const),
+    ...project.nodes.map((n) => [n.id, n.containerId] as const),
+  ]);
+  const abs = (id: string): Rect => {
+    const b = boxes.get(id);
+    let x = b?.x ?? 0;
+    let y = b?.y ?? 0;
+    for (let p = parentOf.get(id); p; p = parentOf.get(p)) {
+      x += boxes.get(p)?.x ?? 0;
+      y += boxes.get(p)?.y ?? 0;
+    }
+    return { x, y, width: b?.width ?? 0, height: b?.height ?? 0 };
+  };
+  const topLevel = (id: string) => {
+    let top = id;
+    for (let p = parentOf.get(id); p; p = parentOf.get(p)) top = p;
+    return top;
+  };
+  const obstacles = new Map(
+    project.nodes.filter((n) => !actors.has(n.id)).map((n) => [n.id, abs(n.id)] as const),
+  );
+  const topLevelBoxes = [
+    ...project.containers.filter((c) => !c.parentId).map((c) => abs(c.id)),
+    ...project.nodes.filter((n) => !n.containerId && !actors.has(n.id)).map((n) => abs(n.id)),
+  ];
+  const placed: Rect[] = [];
+  /** A vertical run at x from y1 to y2 that passes through no box except the caller's own. */
+  const clear = (x: number, y1: number, y2: number, callerId: string) =>
+    [...obstacles].every(
+      ([id, r]) =>
+        id === callerId ||
+        !(
+          x > r.x &&
+          x < r.x + r.width &&
+          Math.max(y1, y2) > r.y &&
+          Math.min(y1, y2) < r.y + r.height
+        ),
+    );
+
+  for (const actorId of actors) {
+    const incoming = project.edges.filter((e) => e.target === actorId);
+    const first = abs(incoming[0]!.source);
+    const container = abs(topLevel(incoming[0]!.source));
+    const y = container.y + container.height + ACTOR_DROP;
+    const rect: Rect = {
+      x: first.x + first.width + LANE_OFFSET - NODE_SIZE.width / 2,
+      y,
+      ...NODE_SIZE,
+    };
+    while ([...topLevelBoxes, ...placed].some((r) => overlaps(rect, r)))
+      rect.x =
+        Math.max(
+          ...[...topLevelBoxes, ...placed]
+            .filter((r) => overlaps(rect, r))
+            .map((r) => r.x + r.width),
+        ) + 48;
+    placed.push({ ...rect });
+    boxes.set(actorId, { id: actorId, ...rect });
+
+    const cx = rect.x + rect.width / 2;
+    for (const e of incoming) {
+      const from = abs(e.source);
+      const midY = from.y + from.height / 2;
+      const turnY = rect.y - 24;
+      const lanes = [
+        { side: from.x + from.width, x: from.x + from.width + LANE_OFFSET },
+        { side: from.x, x: from.x - LANE_OFFSET },
+      ];
+      const lane = lanes.find(
+        (l) => clear(l.x, midY, turnY, e.source) && clear(cx, turnY, rect.y, e.source),
+      );
+      if (!lane) {
+        routes.delete(e.id);
+        continue;
+      }
+      const points = [
+        { x: lane.side, y: midY },
+        { x: lane.x, y: midY },
+        ...(lane.x === cx
+          ? []
+          : [
+              { x: lane.x, y: turnY },
+              { x: cx, y: turnY },
+            ]),
+        { x: cx, y: rect.y },
+      ];
+      const text = edgeLabel(e);
+      const size = text ? labelSize(text) : undefined;
+      routes.set(e.id, {
+        points,
+        ...(size
+          ? {
+              label: {
+                x: lane.x - size.width / 2,
+                y: container.y + container.height + (ACTOR_DROP - 24 - size.height) / 2,
+                ...size,
+              },
+            }
+          : {}),
+      });
+    }
+  }
+}
+
 /** One ELK pass over the project: every box (relative to its parent) and every edge route. */
 async function runElk(project: Project): Promise<{ boxes: Map<string, ElkNode>; routes: Routes }> {
-  const laid = await (await getElk()).layout(toElkGraph(project));
+  const actors = calledActors(project);
+  const laid = await (
+    await getElk()
+  ).layout(
+    toElkGraph({
+      ...project,
+      nodes: project.nodes.filter((n) => !actors.has(n.id)),
+      edges: project.edges.filter((e) => !actors.has(e.target)),
+    }),
+  );
   const boxes = new Map<string, ElkNode>();
   const elkEdges: ElkExtendedEdge[] = [...(laid.edges ?? [])];
   const visit = (n: ElkNode) => {
@@ -149,6 +302,7 @@ async function runElk(project: Project): Promise<{ boxes: Map<string, ElkNode>; 
         : {}),
     });
   }
+  placeCalledActors(project, actors, boxes, routes);
   return { boxes, routes };
 }
 
