@@ -4,6 +4,10 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Changed
+
+- Demo: the public demo on GitHub Pages now counts anonymous page views with GoatCounter (no cookies, no personal data), and its banner says so. The designs you make there still never leave your browser, and the self-hosted app counts nothing.
+
 ### Fixed
 
 - Auto layout: an outside actor that only receives connectors (for example an identity provider or a payments API your services call) is now placed just below the AWS container, under the component that calls it, instead of after the whole diagram at the end of a long connector ([#85](https://github.com/aliaksandr-liapin/cloudarchitect-lite/issues/85)). The gallery image of the SaaS example is updated.

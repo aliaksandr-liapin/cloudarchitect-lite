@@ -42,6 +42,7 @@
 - Prompts are sent to an AI provider only after explicit user action and a notice (NFR-001).
 - Use provider settings that exclude training and minimize retention (NFR-010).
 - No hosted service, accounts or telemetry: keys and projects stay on the user's machine, and prompts go only to the user's AI provider. A hosted-service Privacy Policy and Terms were dropped 2026-10-26.
+- The public demo (GitHub Pages, no AI, no gateway) counts anonymous page views with GoatCounter: no cookies, no personal data, and nothing about the designs made there. Docker and dev builds don't include the counter (`VITE_GOATCOUNTER` is set only in `pages.yml`).
 
 ## Open items
 

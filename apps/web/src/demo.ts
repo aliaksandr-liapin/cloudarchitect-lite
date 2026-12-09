@@ -8,7 +8,8 @@ export const DEMO = import.meta.env.VITE_DEMO === 'true';
 export const REPO_URL = 'https://github.com/aliaksandr-liapin/cloudarchitect-lite';
 export const INSTALL_URL = `${REPO_URL}#install`;
 
-export const DEMO_BANNER = 'Demo: runs entirely in your browser, nothing is sent anywhere.';
+export const DEMO_BANNER =
+  'Demo: runs entirely in your browser. Your designs are never sent anywhere; only anonymous page views are counted.';
 export const DEMO_GENERATE_TITLE = 'This demo has no AI.';
 export const DEMO_GENERATE_MESSAGE =
   'Install CloudArchitect Lite with your own key to generate designs.';
