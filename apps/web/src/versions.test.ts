@@ -84,7 +84,6 @@ describe('versionLabel', () => {
 
 const checkCount = (p: Project) => validateProject(p, awsCatalog).length;
 
-/** The sample with one more node left unconnected, which adds checks. */
 describe('replaceWarning', () => {
   it('counts the checks the app computes, not stored findings', () => {
     const n = checkCount(sample);
