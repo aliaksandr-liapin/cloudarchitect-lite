@@ -23,7 +23,7 @@ export type EditableData = {
   fits?: (rect: ResizeRect) => boolean;
   /** Data URL of the official icon, once the pack is ready; absent means a generic tile. */
   iconUrl?: string;
-  /** This component's findings, if any; the marker opens them in the Findings window. */
+  /** This component's findings, if any; the marker opens them in the Checks window. */
   mark?: Mark;
   onMark?: (id: string) => void;
   /** This component's open second-opinion advice, if any; the marker opens the Second opinion window. */

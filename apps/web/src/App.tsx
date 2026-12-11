@@ -993,7 +993,7 @@ export function App() {
     ...f.containerIds,
     ...(project?.edges ?? []).filter((e) => f.edgeIds.includes(e.id)).map((e) => e.target),
   ];
-  // A marker click opens Findings on that component's findings.
+  // A marker click opens Checks on that component's checks.
   useEffect(() => {
     if (!focusedFindings) return;
     canvasRef.current
@@ -1237,7 +1237,7 @@ export function App() {
     if (!id) return;
     setSelected({ kind: 'node', id });
     setNodes((ns) => ns.map((n) => ({ ...n, selected: n.id === id })));
-    // Pan if it is off screen or under a tool window (the Findings window itself, often).
+    // Pan if it is off screen or under a tool window (the Checks window itself, often).
     const el = canvasRef.current?.querySelector(`.react-flow__node[data-id="${CSS.escape(id)}"]`);
     const flow = flowRef.current;
     const delta = el && revealDelta(el.getBoundingClientRect(), visibleCanvas());
