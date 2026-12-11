@@ -97,7 +97,16 @@ import {
   shouldHandleShortcut,
 } from './edit';
 import { canExport, exportImage, type ImageFormat } from './exportImage';
-import { bootProject, downloadJson, loadProject, readJsonFile, saveProject } from './storage';
+import { toMermaid } from './mermaid';
+import {
+  bootProject,
+  downloadBlob,
+  downloadJson,
+  fileBaseName,
+  loadProject,
+  readJsonFile,
+  saveProject,
+} from './storage';
 import {
   idbVersionStore,
   confirmReplace,
@@ -1459,6 +1468,19 @@ export function App() {
                 />
                 Include version history
               </label>
+              <button
+                disabled={!project}
+                onClick={() => {
+                  if (project)
+                    downloadBlob(
+                      new Blob([toMermaid(project, awsCatalog)], { type: 'text/plain' }),
+                      `${fileBaseName(project.name)}.mmd`,
+                    );
+                  if (exportMenu.current) exportMenu.current.open = false;
+                }}
+              >
+                Mermaid (.mmd)
+              </button>
             </div>
           </details>
           <button

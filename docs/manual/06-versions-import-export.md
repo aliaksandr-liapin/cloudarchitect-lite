@@ -33,7 +33,17 @@ an empty canvas is replaced without asking.
 - **JSON project**: the whole project (diagram, requirements, settings, second-opinion advice),
   which you can import later;
 - **Include version history** (a checkbox in the menu, on by default and remembered): adds your
-  Versions to the JSON file, so a backup or a move to another computer brings the history too.
+  Versions to the JSON file, so a backup or a move to another computer brings the history too;
+- **Mermaid (.mmd)**: the diagram as a text flowchart, with a box for each container. Paste the
+  file's text into a README or an issue between ` ```mermaid ` and ` ``` ` lines and GitHub
+  draws it:
+
+  ````markdown
+  ```mermaid
+  flowchart LR
+    n_web["Web app<br/>Amazon CloudFront"] -->|HTTPS| n_api["API<br/>Amazon API Gateway"]
+  ```
+  ````
 
 Versions are past designs with their advice and notes. Uncheck **Include version history** before
 you share a file with someone else.

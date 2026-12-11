@@ -6,6 +6,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ### Added
 
+- Mermaid export (FR-023): **Export > Mermaid (.mmd)** saves the diagram as a Mermaid flowchart with a subgraph per container, ready to paste into a README. Manual: [Versions, import and export](docs/manual/06-versions-import-export.md).
 - Second opinion API: `/api/ai/review` returns app-specific advice backed by requirements and verified AWS facts (FR-021).
 - Second opinion (FR-021): **Get a second opinion** in the toolbar asks the chosen AI model for advice that only makes sense for this app, on any diagram, generated or drawn by hand. When the project lacks the facts the advice needs, it first asks up to three questions (answer or skip; answers are saved as requirements). Each piece of advice shows what it noticed, why it matters here, what to do and what it is based on (requirements, verified AWS facts with their source, documentation links). Mark it done, dismiss it with a reason, or reopen it; advice whose components changed shows as outdated. Advice is kept in the project, is not undone by Undo, and shows as purple markers on the canvas and under **Advice** in Details. Not in the public demo. Manual: [Second opinion](docs/manual/07-second-opinion.md).
 

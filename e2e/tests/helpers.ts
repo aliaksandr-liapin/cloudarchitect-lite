@@ -238,7 +238,7 @@ export async function generate(page: Page, prompt: string): Promise<void> {
 /** Saves one entry of the Export menu and returns the file's bytes. */
 export async function download(
   page: Page,
-  menuItem: 'PNG image' | 'SVG image' | 'JSON project',
+  menuItem: 'PNG image' | 'SVG image' | 'JSON project' | 'Mermaid (.mmd)',
 ): Promise<Buffer> {
   // The menu is a <details>; its <summary> has no accessible role, so it is found by its text.
   await page.getByText('Export', { exact: true }).click();
