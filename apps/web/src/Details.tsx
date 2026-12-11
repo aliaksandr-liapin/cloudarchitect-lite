@@ -1,5 +1,13 @@
 import { awsCatalog } from '@cloudarchitect/catalog';
-import { EdgeKind, type ArchEdge, type PatchOp, type Project } from '@cloudarchitect/domain';
+import {
+  adviceState,
+  currentAdvice,
+  EdgeKind,
+  type ArchEdge,
+  type Finding,
+  type PatchOp,
+  type Project,
+} from '@cloudarchitect/domain';
 import { useId } from 'react';
 import { deletionOps, toggleRequirement } from './edit';
 import { setSettingOps, settingsView } from './settings';
@@ -22,6 +30,8 @@ type Props = {
   project: Project;
   selection: Selection;
   disabled: boolean;
+  /** The current checks (rule findings); those about the selection are listed. */
+  findings?: readonly Finding[];
   onEdit: (ops: PatchOp[]) => void;
 };
 
@@ -32,8 +42,47 @@ export function Details(props: Props) {
     <section aria-labelledby={headingId}>
       <h2 id={headingId}>Details</h2>
       {body}
+      <About {...props} />
     </section>
   ) : null;
+}
+
+/**
+ * The checks and second-opinion advice about the selection, each labelled so a rule result is never
+ * mistaken for AI advice. A component also gets those about the connectors pointing at it, as its
+ * markers do. Done and dismissed advice is left out.
+ */
+function About({ project, selection, findings = [] }: Props) {
+  const { kind, id } = selection;
+  const incoming =
+    kind === 'node' ? project.edges.filter((e) => e.target === id).map((e) => e.id) : [];
+  const cites = (x: { nodeIds: string[]; containerIds: string[]; edgeIds: string[] }) =>
+    kind === 'edge'
+      ? x.edgeIds.includes(id)
+      : x.nodeIds.includes(id) ||
+        x.containerIds.includes(id) ||
+        x.edgeIds.some((e) => incoming.includes(e));
+  const checks = findings.filter(cites);
+  const advice = currentAdvice(project)
+    .map(({ advice: a }) => ({ a, state: adviceState(project, a) }))
+    .filter(({ a, state }) => (state === 'open' || state === 'outdated') && cites(a));
+  if (checks.length === 0 && advice.length === 0) return null;
+  return (
+    <ul className="about">
+      {checks.map((f) => (
+        <li key={`c:${f.id}`} className={`sev-${f.severity}`}>
+          <span className="badge kind-check">Check</span>{' '}
+          {f.ruleId ? `${f.ruleId}: ${f.explanation}` : f.explanation}
+        </li>
+      ))}
+      {advice.map(({ a, state }) => (
+        <li key={`a:${a.id}`}>
+          <span className="badge kind-advice">Advice</span> {a.title}
+          {state === 'outdated' && <span className="muted"> (outdated)</span>}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** Catalog settings of the selected component or connector (settings editor, 0.4). */

@@ -1,10 +1,19 @@
-/** Which tool windows (Add, Findings, Versions, AI model) are open, kept per browser. */
+/**
+ * Which tool windows (Add, Checks, Second opinion, Versions, AI model) are open, kept per browser.
+ * The Checks window keeps its stored id `findings`, so saved preferences stay valid.
+ */
 import { readPref } from './prefs';
 
-export type ToolWindowId = 'add' | 'findings' | 'versions' | 'model';
+export type ToolWindowId = 'add' | 'findings' | 'opinion' | 'versions' | 'model';
 
 /** Display, toggle and storage order. */
-export const TOOL_WINDOWS: readonly ToolWindowId[] = ['add', 'findings', 'versions', 'model'];
+export const TOOL_WINDOWS: readonly ToolWindowId[] = [
+  'add',
+  'findings',
+  'opinion',
+  'versions',
+  'model',
+];
 
 export const TOOL_WINDOWS_KEY = 'cloudarchitect.toolWindows';
 

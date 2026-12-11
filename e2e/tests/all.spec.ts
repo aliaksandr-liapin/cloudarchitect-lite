@@ -1,20 +1,25 @@
 /**
  * All providers: setup with Anthropic typed in the wizard and OpenAI and Gemini from `.env`,
  * then one generation per provider whose first AI call is answered 429 — the gateway retries
- * and the design still arrives.
+ * and the design still arrives. Then a second opinion on the last design, with the hand-written
+ * replies of fixtures/review.json.
  */
 import { writeFile } from 'node:fs/promises';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { FAKE_KEYS, startStack, type Stack } from '../src/stack.ts';
 import { PROMPTS } from '../src/prompts.ts';
-import type { Provider } from '../fake-ai/fixtures.ts';
+import { REVIEW_FIXTURES, type Provider } from '../fake-ai/fixtures.ts';
 import {
+  canvas,
+  closeWindows,
+  enqueue,
   expectedDesigns,
   expectNodes,
   fakeLog,
   failNext,
   finishWizard,
   generate,
+  GENERATION_TIMEOUT_MS,
   resetFake,
   selectModel,
 } from './helpers.ts';
@@ -87,3 +92,56 @@ for (const provider of ['anthropic', 'openai', 'google'] as const) {
     expect(calls.slice(1).every((c) => c.status === 200)).toBe(true);
   });
 }
+
+test('second opinion: questions, answers, advice, dismiss, undo keeps advice', async () => {
+  const replies = REVIEW_FIXTURES().anthropic;
+  await selectModel(page, MODEL_LABEL.anthropic);
+  await enqueue(stack.control, 'anthropic', replies.questions);
+  await enqueue(stack.control, 'anthropic', replies.advice);
+  const bodies: Record<string, unknown>[] = [];
+  const onRequest = (r: Request) => {
+    if (r.url().endsWith('/api/ai/review'))
+      bodies.push(r.postDataJSON() as Record<string, unknown>);
+  };
+  page.on('request', onRequest);
+
+  await page.getByRole('banner').getByRole('button', { name: 'Get a second opinion' }).click();
+  const questions = page.getByRole('region', { name: 'Second opinion questions' });
+  await expect(questions).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
+  await expect(questions.getByText('How many bookings a day do you expect?')).toBeVisible();
+  // Answer the first question, leave the second at Skip.
+  await questions.getByRole('button', { name: 'Under 100' }).click();
+  await questions.getByRole('button', { name: 'Continue' }).click();
+
+  const opinion = page.getByRole('region', { name: 'Second opinion', exact: true });
+  await expect(opinion).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
+  const items = opinion.locator('.advice');
+  await expect(items).toHaveCount(3);
+  await expect(
+    opinion.getByText('C-traffic-pattern: How many bookings a day do you expect? Under 100'),
+  ).toBeVisible();
+  page.off('request', onRequest);
+  expect(bodies.map((b) => [b.mode, b.skipped])).toEqual([
+    ['ask-allowed', []],
+    ['advice-only', ['cost-sensitivity']],
+  ]);
+  expect((bodies[1]!.questionsAsked as { topic: string }[]).map((q) => q.topic)).toEqual([
+    'traffic-pattern',
+    'cost-sensitivity',
+  ]);
+  await expect(canvas(page).locator('.advice-mark').first()).toBeVisible();
+
+  const waf = items.filter({ hasText: 'WAF protects only a REST API stage' });
+  await waf.getByRole('button', { name: 'Dismiss' }).click();
+  await waf.getByRole('textbox', { name: /^Why dismiss/ }).fill('We already use a REST API');
+  await waf.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(waf.getByText('We already use a REST API')).toBeVisible();
+  await expect(waf.getByRole('button', { name: 'Reopen' })).toBeVisible();
+
+  // Undo takes back the answer (a requirement), never the advice or its statuses.
+  await page.getByRole('banner').getByRole('button', { name: 'Undo' }).click();
+  await expect(opinion.getByText('C-traffic-pattern: removed requirement')).toBeVisible();
+  await expect(items).toHaveCount(3);
+  await expect(waf.getByRole('button', { name: 'Reopen' })).toBeVisible();
+  await closeWindows(page);
+});

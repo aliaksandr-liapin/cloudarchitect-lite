@@ -21,6 +21,14 @@ describe('tool windows', () => {
     expect(parseOpenWindows('not json')).toBeUndefined();
     expect(parseOpenWindows('{"add":true}')).toBeUndefined();
   });
+  it('accepts the opinion window in stored prefs', () => {
+    expect(parseOpenWindows('["opinion"]')).toEqual(['opinion']);
+    expect(parseOpenWindows('["versions","opinion","findings"]')).toEqual([
+      'findings',
+      'opinion',
+      'versions',
+    ]);
+  });
   it('readOpenWindows starts with everything closed', () => {
     expect(readOpenWindows()).toEqual([]);
   });

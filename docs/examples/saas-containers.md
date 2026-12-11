@@ -47,7 +47,7 @@ Added by the AI, marked as inferred for you to review (9):
 
 ## Findings
 
-2 from the 26 rules ([what they check](../manual/05-findings.md#the-rules)):
+2 from the 26 rules ([what they check](../manual/05-checks.md#the-rules)):
 
 - **info** VR-015: Amazon Elastic Container Registry (ECR) is not in the verified catalog. Replace it with a catalog service or keep it as an explicitly unverified component.
 - **warning** VR-018: The Application Load Balancer is placed in a single Availability Zone. An ALB needs subnets in at least two Availability Zones; place it across both.

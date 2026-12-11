@@ -1,7 +1,10 @@
-# Findings and rules
+# Checks and rules
 
 After every generation and every edit, 26 fixed rules (not the AI) check the design. Each problem
-they find is a **finding**:
+they find is a **check** result. The Checks window says it in one line: _26 fixed rules, re-run
+after every edit. Certain, free, the same every time._ For advice that depends on what your app
+does, ask for a [second opinion](07-second-opinion.md); see
+[Checks vs second opinion](07-second-opinion.md#checks-vs-second-opinion).
 
 - **error:** the design is wrong as drawn (for example a database outside a VPC);
 - **warning:** probably a mistake, or a gap against what you asked for;
@@ -9,25 +12,26 @@ they find is a **finding**:
 
 ## Markers on components
 
-A component with findings has a marker on its top-right corner, coloured by its worst finding:
-red **!** for an error, amber **!** for a warning, blue **i** for info. Markers don't shrink out
-of sight when you zoom out, so you can spot them on a whole diagram. Hover over one to read the
-findings. Click it to open the Findings window with that component's findings highlighted.
+A component with check results has a round marker on its top-right corner, coloured by the worst
+one: red **!** for an error, amber **!** for a warning, blue **i** for info. Markers don't shrink
+out of sight when you zoom out, so you can spot them on a whole diagram. Hover over one to read
+the checks. Click it to open the Checks window with that component's checks highlighted. Details
+lists the selected component's checks, each labelled **Check**.
 
-A finding about a connector puts the marker on the component the connector points to. Two rules
+A check about a connector puts the marker on the component the connector points to. Two rules
 are about the design as a whole, not one component, so they have no marker and appear only in the
-Findings window: VR-007 (nothing for monitoring) and VR-012 (a requirement nothing serves).
+Checks window: VR-007 (nothing for monitoring) and VR-012 (a requirement nothing serves).
 
-![A component with a warning marker](images/finding-marker.png)
+![A component with a warning marker](images/check-marker.png)
 
-## The Findings window
+## The Checks window
 
-**Findings (n)** in the toolbar opens the full list. Click a finding's rule id (for example
-VR-008) to select the component it is about; the canvas pans to it if a window covers it.
+**Checks (n)** in the toolbar opens the full list. Click a check's rule id (for example VR-008) to
+select the component it is about; the canvas pans to it if a window covers it.
 
-![The Findings window](images/findings-list.png)
+![The Checks window](images/checks-list.png)
 
-Most findings are fixed in [Details](04-edit-by-hand.md#details-and-settings): set a setting,
+Most checks are fixed in [Details](04-edit-by-hand.md#details-and-settings): set a setting,
 link a requirement, connect a component, or move it into the right container.
 
 ## The rules

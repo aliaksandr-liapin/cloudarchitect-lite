@@ -112,7 +112,7 @@ test('export', async () => {
   expect(project.nodes.map((n) => n.label).sort()).toEqual(dental.nodes.map((n) => n.label).sort());
   const findings = validateProject(project, awsCatalog);
   await expect(
-    page.getByRole('button', { name: `Findings (${findings.length})`, exact: true }),
+    page.getByRole('button', { name: `Checks (${findings.length})`, exact: true }),
   ).toBeVisible();
 });
 
@@ -175,7 +175,7 @@ test('reload', async () => {
 
 test('add a service by hand and see its finding', async () => {
   await openWindow(page, 'Add');
-  await openWindow(page, 'Findings');
+  await openWindow(page, 'Checks');
   await page.getByRole('searchbox', { name: 'Search services' }).fill('dax');
   await page.getByRole('button', { name: 'Add DynamoDB Accelerator (DAX)' }).click();
   await expect(canvas(page).getByText('DynamoDB Accelerator (DAX)').first()).toBeVisible({

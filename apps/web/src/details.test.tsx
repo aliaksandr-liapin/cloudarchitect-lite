@@ -1,5 +1,11 @@
 import { awsCatalog, samples } from '@cloudarchitect/catalog';
-import { migrateProject, type Project } from '@cloudarchitect/domain';
+import {
+  Advice,
+  basisHash,
+  migrateProject,
+  type Finding,
+  type Project,
+} from '@cloudarchitect/domain';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { Details, type Selection } from './Details';
@@ -52,9 +58,20 @@ const base: Project = {
   edges: [{ id: 'e1', source: 'a', target: 'b', kind: 'invoke', requirementIds: [] }],
 };
 
-const render = (selection: Selection, p: Project = base, disabled = false) =>
+const render = (
+  selection: Selection,
+  p: Project = base,
+  disabled = false,
+  findings: Finding[] = [],
+) =>
   renderToStaticMarkup(
-    <Details project={p} selection={selection} disabled={disabled} onEdit={vi.fn()} />,
+    <Details
+      project={p}
+      selection={selection}
+      disabled={disabled}
+      findings={findings}
+      onEdit={vi.fn()}
+    />,
   );
 
 const svcNode = (id: string, serviceId: string, configuration?: Record<string, string | boolean>) =>
@@ -217,5 +234,53 @@ describe('Details', () => {
     expect(render({ kind: 'node', id: 'k' }, p)).toMatch(
       /<input[^>]*aria-label="DynamoDB point-in-time recovery \(PITR\)"[^>]*placeholder="PITR"/,
     );
+  });
+
+  it('labels the advice of the selected element "Advice" and its checks "Check"', () => {
+    const cited = { requirementIds: ['r1'], nodeIds: ['a'], edgeIds: [], containerIds: [] };
+    const advice = Advice.parse({
+      id: 'x1',
+      area: 'cost',
+      title: 'Alpha is oversized',
+      noticed: 'n',
+      whyHere: 'w',
+      action: 'a',
+      ...cited,
+      basisHash: basisHash(base, cited),
+    });
+    const p: Project = {
+      ...base,
+      secondOpinions: [
+        {
+          id: 'o1',
+          createdAt: '2026-12-10T10:00:00.000Z',
+          model: 'sonnet',
+          contentHash: 'h',
+          questionsAsked: [],
+          advice: [advice],
+        },
+      ],
+    };
+    const finding: Finding = {
+      id: 'f1',
+      ruleId: 'VR-007',
+      severity: 'warning',
+      class: 'rule',
+      explanation: 'Nothing monitors Alpha',
+      nodeIds: ['a'],
+      edgeIds: [],
+      containerIds: [],
+      requirementIds: [],
+      evidence: [],
+      producerVersion: 'test',
+    };
+    const html = render({ kind: 'node', id: 'a' }, p, false, [finding]);
+    expect(html).toContain('>Advice<');
+    expect(html).toContain('Alpha is oversized');
+    expect(html).toContain('>Check<');
+    expect(html).toContain('VR-007: Nothing monitors Alpha');
+    const other = render({ kind: 'node', id: 'b' }, p, false, [finding]);
+    expect(other).not.toContain('Alpha is oversized');
+    expect(other).not.toContain('VR-007');
   });
 });

@@ -4,7 +4,8 @@
  *
  * Replay mode answers each provider's requests with its recorded responses in order (wrapping
  * past the end); record mode forwards them to the real provider and hands each answer to
- * `record`. A control API on a separate port resets state and injects faults.
+ * `record`. A control API on a separate port resets state, injects faults and queues one-off
+ * responses (served before the replay, for calls the recordings do not cover).
  *
  *   PORT=4010 CONTROL_PORT=4011 FIXTURES=e2e/fixtures/fixtures.json node e2e/fake-ai/server.ts
  *
@@ -211,6 +212,7 @@ export async function startFakeAi(opts: FakeAiOptions): Promise<FakeAi> {
   const { fixtures, upstream, record } = opts;
   const cursor: Record<Provider, number> = { anthropic: 0, openai: 0, google: 0 };
   const faults = new Map<Provider, number>();
+  const queued: Record<Provider, Answer[]> = { anthropic: [], openai: [], google: [] };
   const rejected = new Set<string>();
   let log: LogEntry[] = [];
 
@@ -236,6 +238,8 @@ export async function startFakeAi(opts: FakeAiOptions): Promise<FakeAi> {
       faults.delete(r.provider);
       return fault(r.provider, status);
     }
+    const next = queued[r.provider].shift();
+    if (next) return next;
     if (!upstream) return replay(r.provider);
     const a = await forward(upstream[r.provider], url, req, body);
     record?.(r.provider, { ...a, path: recordedPath(url) });
@@ -266,6 +270,7 @@ export async function startFakeAi(opts: FakeAiOptions): Promise<FakeAi> {
         for (const p of PROVIDERS) cursor[p] = 0;
         faults.clear();
         rejected.clear();
+        for (const p of PROVIDERS) queued[p] = [];
         log = [];
         return send(res, json(200, { ok: true }));
       }
@@ -279,6 +284,19 @@ export async function startFakeAi(opts: FakeAiOptions): Promise<FakeAi> {
       if (key === 'POST /reject-key') {
         if (typeof input.key !== 'string') return send(res, json(400, { error: 'key required' }));
         rejected.add(input.key);
+        return send(res, json(200, { ok: true }));
+      }
+      if (key === 'POST /enqueue') {
+        const provider = input.provider as Provider;
+        const r = input.response as Partial<RecordedResponse> | undefined;
+        if (!PROVIDERS.includes(provider)) return send(res, json(400, { error: 'bad provider' }));
+        if (typeof r?.body !== 'string')
+          return send(res, json(400, { error: 'response.body required' }));
+        queued[provider].push({
+          status: typeof r.status === 'number' ? r.status : 200,
+          headers: r.headers ?? JSON_TYPE,
+          body: r.body,
+        });
         return send(res, json(200, { ok: true }));
       }
       if (key === 'GET /log') return send(res, json(200, log));

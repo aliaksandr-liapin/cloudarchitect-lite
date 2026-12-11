@@ -4,7 +4,8 @@ import { TOOL_WINDOWS, type ToolWindowId } from './toolWindows';
 
 export const WINDOW_TITLES: Record<ToolWindowId, string> = {
   add: 'Add',
-  findings: 'Findings',
+  findings: 'Checks',
+  opinion: 'Second opinion',
   versions: 'Versions',
   model: 'AI model',
 };
@@ -41,23 +42,27 @@ export function ToolWindow({
 export function ToolToggles({
   open,
   findings,
+  advice,
   versions,
+  hidden = [],
   onToggle,
 }: {
   open: readonly ToolWindowId[];
+  /** Number of checks (rule findings). */
   findings: number;
+  /** Open second-opinion advice. */
+  advice: number;
   versions: number;
+  /** Windows without a toggle (the demo has no second opinion). */
+  hidden?: readonly ToolWindowId[];
   onToggle(id: ToolWindowId): void;
 }) {
+  const count: Partial<Record<ToolWindowId, number>> = { findings, opinion: advice, versions };
   const label = (id: ToolWindowId) =>
-    id === 'findings'
-      ? `Findings (${findings})`
-      : id === 'versions'
-        ? `Versions (${versions})`
-        : WINDOW_TITLES[id];
+    count[id] === undefined ? WINDOW_TITLES[id] : `${WINDOW_TITLES[id]} (${count[id]})`;
   return (
     <div className="tool-toggles seg">
-      {TOOL_WINDOWS.map((id) => (
+      {TOOL_WINDOWS.filter((id) => !hidden.includes(id)).map((id) => (
         <button
           key={id}
           type="button"

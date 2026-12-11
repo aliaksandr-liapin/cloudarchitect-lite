@@ -1,6 +1,6 @@
 # Edit by hand
 
-Every change can be undone with **↶** (⌘Z / Ctrl+Z) and redone with **↷**. Findings update after
+Every change can be undone with **↶** (⌘Z / Ctrl+Z) and redone with **↷**. Checks update after
 each change. A design holds up to 150 components.
 
 ## Add components
@@ -49,7 +49,7 @@ documentation, requirements and settings.
   - **a text field** for a setting that needs detail (for example a dead-letter queue's name).
     Clearing the text removes it.
 
-  Settings clear findings: for example, setting encryption at rest clears VR-008 for that
+  Settings clear checks: for example, setting encryption at rest clears VR-008 for that
   component.
 
 ![Settings of an S3 bucket: text fields and the encryption dropdown](images/details-settings.png)

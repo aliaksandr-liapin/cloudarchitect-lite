@@ -4,13 +4,19 @@ import {
   Project,
   applyPatch,
   migrateProject,
+  setAdviceStatus,
   validateProject,
+  YOU_DECIDE,
+  type AdviceStatus,
   type Container,
   type Finding,
   type GapTopic,
   type GenerateResponse,
   type PatchOp,
   type Requirement,
+  type ReviewQuestion,
+  type ReviewResponse,
+  type ReviewTopic,
 } from '@cloudarchitect/domain';
 import {
   Background,
@@ -27,7 +33,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { api, ApiError } from './api';
+import { api, ApiError, type ReviewRequestInput } from './api';
 import { errorCode, errorMessage, isTransient } from './errors';
 import { ClarifyCard } from './ClarifyCard';
 import { GeneratePanel, type GenerateInput } from './GeneratePanel';
@@ -48,7 +54,15 @@ import {
   toFlow,
   type Routes,
 } from './layout';
-import { DEMO, DEMO_BANNER, REPO_URL, demoBootSelection, demoIconSource } from './demo';
+import {
+  DEMO,
+  DEMO_BANNER,
+  DEMO_HIDDEN_WINDOWS,
+  REPO_URL,
+  demoBootSelection,
+  demoIconSource,
+  shownWindows,
+} from './demo';
 import { AiModelPanel, useModelChoice } from './models';
 import {
   containerIcon,
@@ -108,6 +122,9 @@ import {
   type Theme,
 } from './prefs';
 import { findingMarks } from './findingMarks';
+import { adviceMarks } from './adviceMarks';
+import { applyAnswers, applyOpinion } from './secondOpinion';
+import { SecondOpinionPanel } from './SecondOpinionPanel';
 import { HelpLink, PanelToggle, ToolToggles, ToolWindow, WINDOW_TITLES } from './ToolWindow';
 import {
   freeArea,
@@ -128,6 +145,10 @@ type Questions = Extract<GenerateResponse, { status: 'questions' }>;
 /** Extraction is quick; after this the request is almost always in the generation step. */
 const DESIGNING_AFTER_MS = 8000;
 const CANCELLED = 'Generation cancelled.';
+const REVIEW_CANCELLED = 'Second opinion cancelled.';
+/** The Checks window's one-line explanation (spec §1). */
+export const CHECKS_INTRO =
+  '26 fixed rules, re-run after every edit. Certain, free, the same every time.';
 
 interface DialogSpec {
   message: string;
@@ -203,8 +224,13 @@ export function App() {
   /** The side panel starts shown on every load; hiding it lasts until the next reload. */
   const [sidePanel, setSidePanel] = useState(true);
   const toggleSidePanel = () => setSidePanel(!sidePanel);
-  /** The component whose findings a marker click asked to see; they are highlighted in Findings. */
+  /** The component whose findings a marker click asked to see; they are highlighted in Checks. */
   const [focusedFindings, setFocusedFindings] = useState<string>();
+  /** A second-opinion request is running (Cancel aborts it). */
+  const [reviewing, setReviewing] = useState(false);
+  /** The second opinion's questions, waiting for answers or Skip. */
+  const [reviewQuestions, setReviewQuestions] = useState<ReviewQuestion[]>();
+  const reviewAbortRef = useRef<AbortController>(undefined);
   const [dialog, setDialog] = useState<DialogSpec & { resolve(value: string): void }>();
   /** The request can still be aborted (false once its response has arrived). */
   const [cancellable, setCancellable] = useState(false);
@@ -431,6 +457,8 @@ export function App() {
         ...migrateProject(generated),
         projectId: current?.projectId ?? generated.projectId,
         revision: (current?.revision ?? 0) + 1,
+        // A new generation starts a new version: earlier advice stays with the kept one.
+        secondOpinions: [],
       },
       true,
       { fit: true },
@@ -515,6 +543,7 @@ export function App() {
   /** Generate and Continue: the replace step first, then the request, as one exclusive flow. */
   const generateFlow = (request: () => Promise<void>) =>
     exclusive(async () => {
+      setReviewQuestions(undefined);
       if (await prepare()) await request();
     }).catch(showError);
 
@@ -582,7 +611,7 @@ export function App() {
    * A generation, a replace flow, a dialog or Auto layout is in progress: hold every other change to
    * the diagram.
    */
-  const busy = step !== undefined || replacing || dialog !== undefined || layingOut;
+  const busy = step !== undefined || replacing || dialog !== undefined || layingOut || reviewing;
 
   /**
    * Every hand edit goes through here: the current design is remembered for Undo, then the change
@@ -822,11 +851,131 @@ export function App() {
     return () => document.removeEventListener('keydown', onKey);
   });
 
+  /**
+   * One second-opinion call with Cancel, sending the current checks with the project. Resolves
+   * undefined when it was cancelled or failed (the error is already shown).
+   */
+  const callReview = async (
+    body: Omit<ReviewRequestInput, 'project' | 'model'>,
+  ): Promise<ReviewResponse | undefined> => {
+    const p = projectRef.current;
+    if (!p) return undefined;
+    reviewAbortRef.current?.abort();
+    const ac = new AbortController();
+    reviewAbortRef.current = ac;
+    setError(undefined);
+    setToast(undefined);
+    setReviewing(true);
+    try {
+      return await api.review(
+        {
+          ...body,
+          project: { ...p, findings: validateProject(p, awsCatalog) },
+          model: modelState.choice,
+        },
+        ac.signal,
+      );
+    } catch (err) {
+      if (ac.signal.aborted) return undefined; // cancelReview() already reported it
+      if (err instanceof ApiError && err.code === 'client_closed')
+        setToast({ text: REVIEW_CANCELLED });
+      else showError(err);
+      return undefined;
+    } finally {
+      if (reviewAbortRef.current === ac) {
+        reviewAbortRef.current = undefined;
+        setReviewing(false);
+      }
+    }
+  };
+
+  /**
+   * Stores the advice as a new record and opens the Second opinion window. Not an undo step:
+   * paid advice can never be undone away (spec §5).
+   */
+  const keepOpinion = async (res: Extract<ReviewResponse, { status: 'advice' }>) => {
+    const current = projectRef.current;
+    if (!current) return;
+    await commit(applyOpinion(current, res, new Date())).catch((err: unknown) =>
+      setError(errorMessage(err)),
+    );
+    showWindow('opinion');
+  };
+
+  /** Get a second opinion: the model may ask up to three questions first (spec §2). */
+  const askSecondOpinion = async () => {
+    if (busy || !projectRef.current) return;
+    setReviewQuestions(undefined);
+    const res = await callReview({ mode: 'ask-allowed', skipped: [] });
+    if (!res) return;
+    if (res.status === 'questions') setReviewQuestions(res.questions);
+    else await keepOpinion(res);
+  };
+
+  /**
+   * The questions are answered: answers become requirements (an undoable edit), then the advice is
+   * asked for with no more questions. An answer left at "Skip" is sent as a skipped topic.
+   */
+  const answerReview = async (
+    questions: ReviewQuestion[],
+    answers: Partial<Record<ReviewTopic, string>>,
+  ) => {
+    setReviewQuestions(undefined);
+    const given = (t: ReviewTopic) => {
+      const a = answers[t]?.trim();
+      return a && a !== YOU_DECIDE ? a : undefined;
+    };
+    const skipped = questions.map((q) => q.topic).filter((t) => !given(t));
+    const answered = Object.fromEntries(
+      questions.flatMap((q) => {
+        const a = given(q.topic);
+        return a ? [[q.topic, a]] : [];
+      }),
+    ) as Partial<Record<ReviewTopic, string>>;
+    if (Object.keys(answered).length > 0) await edit((p) => applyAnswers(p, answered, questions));
+    const res = await callReview({ mode: 'advice-only', skipped, questionsAsked: questions });
+    if (res?.status === 'advice') await keepOpinion(res);
+  };
+
+  const cancelReview = () => {
+    reviewAbortRef.current?.abort();
+    reviewAbortRef.current = undefined;
+    setReviewing(false);
+    setReviewQuestions(undefined);
+    setToast({ text: REVIEW_CANCELLED });
+  };
+
+  /** Done, dismiss and reopen: not undo steps (reopening reverses them). */
+  const setStatus = (adviceId: string, status: AdviceStatus, note?: string) => {
+    const current = projectRef.current;
+    if (busy || !current) return;
+    void commit(setAdviceStatus(current, adviceId, status, note, new Date())).catch(
+      (err: unknown) => setError(errorMessage(err)),
+    );
+  };
+
+  /** Why "Get a second opinion" cannot run now, if it cannot. */
+  const opinionUnavailable = !project?.nodes.length
+    ? 'Draw or generate a diagram first.'
+    : modelState.offline
+      ? 'AI service unavailable.'
+      : setupPending
+        ? 'Finish setup first.'
+        : undefined;
+
   const findings: Finding[] = useMemo(
     () => (project ? validateProject(project, awsCatalog) : []),
     [project],
   );
   const marks = useMemo(() => findingMarks(findings, project?.edges ?? []), [findings, project]);
+  const advised = useMemo(() => (project ? adviceMarks(project) : new Map()), [project]);
+  /** Open (and outdated) advice, the count on the Second opinion toggle. */
+  const openAdvice = useMemo(
+    () =>
+      (project?.secondOpinions ?? []).flatMap((o) => o.advice).filter((a) => a.status === 'open')
+        .length,
+    [project],
+  );
   /** The components each finding is about, as its marker shows it. */
   const findingTargets = (f: Finding) => [
     ...f.nodeIds,
@@ -984,19 +1133,37 @@ export function App() {
     );
   };
 
-  /** A marker click: select the component and show its findings in the Findings window. */
+  /** Opens a tool window unless it is open; reads the latest open set, so async flows may call it. */
   const openWindowsRef = useRef(openWindows);
   openWindowsRef.current = openWindows;
-  const showFindingsFor = useCallback((id: string) => {
-    if (!openWindowsRef.current.includes('findings')) {
-      const next = toggleWindow(openWindowsRef.current, 'findings');
-      setOpenWindows(next);
-      writePref(TOOL_WINDOWS_KEY, JSON.stringify(next));
-    }
-    setFocusedFindings(id);
-    setSelected({ kind: 'node', id });
-    setNodes((ns) => ns.map((n) => ({ ...n, selected: n.id === id })));
+  const showWindow = useCallback((id: ToolWindowId) => {
+    if (openWindowsRef.current.includes(id)) return;
+    const next = toggleWindow(openWindowsRef.current, id);
+    openWindowsRef.current = next;
+    setOpenWindows(next);
+    writePref(TOOL_WINDOWS_KEY, JSON.stringify(next));
   }, []);
+
+  /** A marker click: select the component and show its findings in the Checks window. */
+  const showFindingsFor = useCallback(
+    (id: string) => {
+      showWindow('findings');
+      setFocusedFindings(id);
+      setSelected({ kind: 'node', id });
+      setNodes((ns) => ns.map((n) => ({ ...n, selected: n.id === id })));
+    },
+    [showWindow],
+  );
+
+  /** An advice marker click: select the component and open the Second opinion window. */
+  const showAdviceFor = useCallback(
+    (id: string) => {
+      showWindow('opinion');
+      setSelected({ kind: 'node', id });
+      setNodes((ns) => ns.map((n) => ({ ...n, selected: n.id === id })));
+    },
+    [showWindow],
+  );
 
   /** Nodes as drawn: resize handles only while nothing else is running; containers know their minimum. */
   const shownNodes = useMemo(
@@ -1019,6 +1186,7 @@ export function App() {
             ? containerIcon(data.container, iconUrls)
             : undefined;
         const mark = marks.get(n.id);
+        const advice = advised.get(n.id);
         return {
           ...n,
           data: {
@@ -1026,10 +1194,11 @@ export function App() {
             ...editable,
             ...(iconUrl ? { iconUrl } : {}),
             ...(mark ? { mark, onMark: showFindingsFor } : {}),
+            ...(advice ? { advice, onAdvice: showAdviceFor } : {}),
           },
         };
       }),
-    [nodes, busy, onResized, project, iconUrls, marks, showFindingsFor],
+    [nodes, busy, onResized, project, iconUrls, marks, showFindingsFor, advised, showAdviceFor],
   );
 
   /** The canvas on screen, less the strip the open tool windows cover. */
@@ -1044,11 +1213,15 @@ export function App() {
   };
 
   /** Selects and highlights what a finding is about; edge findings point at the consuming node. */
-  const locate = (f: Finding) => {
-    const id =
+  const locate = (f: Finding) =>
+    reveal(
       f.nodeIds[0] ??
-      f.containerIds[0] ??
-      project?.edges.find((e) => e.id === f.edgeIds[0])?.target;
+        f.containerIds[0] ??
+        project?.edges.find((e) => e.id === f.edgeIds[0])?.target,
+    );
+
+  /** Selects a component and pans to it if it is off screen or under a tool window. */
+  const reveal = (id: string | undefined) => {
     if (!id) return;
     setSelected({ kind: 'node', id });
     setNodes((ns) => ns.map((n) => ({ ...n, selected: n.id === id })));
@@ -1129,17 +1302,47 @@ export function App() {
     <div className="app">
       <header className="bar">
         <strong>CloudArchitect Lite</strong>
-        <span className="muted">{project?.name}</span>
+        <span className="muted project-name" title={project?.name}>
+          {project?.name}
+        </span>
         <ToolToggles
           open={openWindows}
           findings={findings.length}
+          advice={openAdvice}
           versions={versions.length}
+          hidden={DEMO ? DEMO_HIDDEN_WINDOWS : []}
           onToggle={toggleToolWindow}
         />
+        {!DEMO && (
+          <button
+            disabled={busy || reviewQuestions !== undefined || Boolean(opinionUnavailable)}
+            title={
+              opinionUnavailable ?? 'AI advice specific to this app, based on its requirements'
+            }
+            onClick={() => void askSecondOpinion()}
+          >
+            Get a second opinion
+          </button>
+        )}
         <span className="spacer" />
         <div className="bar-actions" ref={barActions}>
-          <button aria-pressed={theme === 'dark'} onClick={toggleTheme}>
-            Dark mode
+          <button
+            className="icon-btn"
+            aria-label="Dark mode"
+            title="Dark mode"
+            aria-pressed={theme === 'dark'}
+            onClick={toggleTheme}
+          >
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z" />
+            </svg>
           </button>
           <button
             disabled={busy}
@@ -1292,7 +1495,7 @@ export function App() {
       >
         <section
           ref={canvasRef}
-          className={step ? 'canvas is-busy' : 'canvas'}
+          className={step || reviewing ? 'canvas is-busy' : 'canvas'}
           aria-label="Architecture canvas"
           onDragOver={onCanvasDragOver}
           onDrop={onCanvasDrop}
@@ -1310,6 +1513,36 @@ export function App() {
                 onCancel={cancel}
                 disabled={busy}
               />
+            </div>
+          )}
+          {reviewQuestions && !reviewing && (
+            <div className="overlay">
+              <ClarifyCard
+                questions={reviewQuestions}
+                requirements={[]}
+                assumptions={[]}
+                label="Second opinion questions"
+                heading="A few questions before the second opinion"
+                undecided="Skip"
+                editRequirements={false}
+                onContinue={(answers) => void answerReview(reviewQuestions, answers)}
+                onCancel={() => setReviewQuestions(undefined)}
+                disabled={busy}
+              />
+            </div>
+          )}
+          {reviewing && (
+            <div className="gen-overlay">
+              <div className="gen-status">
+                <div className="row">
+                  <span className="spinner" aria-hidden="true" />
+                  <span role="status" aria-live="polite" className="gen-current">
+                    Getting a second opinion…
+                  </span>
+                  <span className="spacer" />
+                  <button onClick={cancelReview}>Cancel</button>
+                </div>
+              </div>
             </div>
           )}
           {step && startedAt !== undefined && (
@@ -1350,9 +1583,9 @@ export function App() {
             <Controls />
             <MarkScale />
           </ReactFlow>
-          {openWindows.length > 0 && (
+          {shownWindows(openWindows).length > 0 && (
             <div className="tool-windows">
-              {openWindows.map((id) => {
+              {shownWindows(openWindows).map((id) => {
                 const body =
                   id === 'add' ? (
                     project ? (
@@ -1367,7 +1600,8 @@ export function App() {
                     )
                   ) : id === 'findings' ? (
                     <>
-                      {findings.length === 0 && <p className="muted">No rule findings.</p>}
+                      <p className="muted small">{CHECKS_INTRO}</p>
+                      {findings.length === 0 && <p className="muted">All checks pass.</p>}
                       <ul className="findings">
                         {findings.map((f) => (
                           <li
@@ -1387,6 +1621,20 @@ export function App() {
                         ))}
                       </ul>
                     </>
+                  ) : id === 'opinion' ? (
+                    project ? (
+                      <SecondOpinionPanel
+                        project={project}
+                        checks={findings.length}
+                        busy={busy || reviewQuestions !== undefined}
+                        unavailable={opinionUnavailable}
+                        onAsk={() => void askSecondOpinion()}
+                        onStatus={setStatus}
+                        onSelect={(ids) => reveal(ids[0])}
+                      />
+                    ) : (
+                      <p className="muted">Generate or import a design first.</p>
+                    )
                   ) : id === 'versions' ? (
                     <VersionsPanel versions={versions} onRestore={restore} disabled={busy} />
                   ) : (
@@ -1443,6 +1691,7 @@ export function App() {
                   project={project}
                   selection={selected}
                   disabled={busy}
+                  findings={findings}
                   onEdit={(ops) => {
                     const removing = ops.some((o) => o.op === 'removeContainer');
                     void edit(ops, removing ? { toast: 'Container deleted' } : {});

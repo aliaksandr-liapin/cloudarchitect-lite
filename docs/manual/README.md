@@ -15,13 +15,14 @@ machine with your own AI key.
 3. [The editor](03-the-editor.md): toolbar, canvas, side panel and tool windows
 4. [Edit by hand](04-edit-by-hand.md): add, connect, settings, requirements, containers, delete,
    undo and redo
-5. [Findings and rules](05-findings.md): markers, the Findings window, and every rule in plain
-   words
+5. [Checks and rules](05-checks.md): markers, the Checks window, and every rule in plain words
 6. [Versions, import and export](06-versions-import-export.md)
-7. [AI models, limits and privacy](07-models-limits-privacy.md)
+7. [Second opinion](07-second-opinion.md): AI advice specific to your app, its evidence and
+   statuses, and how it differs from the checks
+8. [AI models, limits and privacy](08-models-limits-privacy.md)
 
 **No install?** The [demo](https://aliaksandr-liapin.github.io/cloudarchitect-lite/) runs the
-editor in your browser. Everything except generation works there.
+editor in your browser. Everything except generation and the second opinion works there.
 
 **Keyboard shortcuts**
 

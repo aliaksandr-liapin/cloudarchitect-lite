@@ -22,7 +22,8 @@ replaced by a fake server that replays recorded real responses.
 - **Record**: with `upstream` set, requests go to the real providers and each answer is passed to
   `record`. Keys are never stored, and only the `content-type` response header is kept.
 - **Control API** on a separate port: `POST /reset`, `POST /fail-next` `{ provider, status: 429 }`,
-  `POST /reject-key` `{ key }`, `GET /log`.
+  `POST /reject-key` `{ key }`, `POST /enqueue` `{ provider, response }` (a recorded-style
+  response served to that provider's next call, before the replay), `GET /log`.
 
 It imports only `node:` builtins, so plain Node runs it without `node_modules`:
 
@@ -54,6 +55,11 @@ Anthropic designs with Haiku, one each with GPT Sol and Gemini Argon). `src/fixt
 replays them through the current generator in `pnpm test`; when a catalog, schema or prompt
 change makes them stop fitting it fails with
 `fixtures are out of date: re-record with pnpm --filter @cloudarchitect/e2e record`.
+
+`fixtures/review.json` holds hand-written Anthropic replies for the second opinion (a questions
+reply, then an advice reply). The specs enqueue them with `POST /enqueue`; `src/fixtures.test.ts`
+replays them through the current generator against both Anthropic designs. They are not recorded,
+so `record` leaves them alone.
 
 Re-record only when that test fails, and only with the owner's OK: it calls the real APIs.
 
