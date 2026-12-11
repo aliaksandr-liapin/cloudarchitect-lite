@@ -40,10 +40,12 @@
 ### Task 1: Domain types, schema 1.5.0, advice helpers
 
 **Files:**
+
 - Create: `packages/domain/src/advice.ts`, `packages/domain/src/advice.test.ts`
 - Modify: `packages/domain/src/project.ts` (add `secondOpinions`, bump `PROJECT_SCHEMA_VERSION` to `'1.5.0'`), `packages/domain/src/ai.ts` (review wire schemas), `packages/domain/src/migrate.ts` (1.4.0 → 1.5.0), `packages/domain/src/index.ts` (export `advice.js`)
 
 **Interfaces:**
+
 - Produces (in `advice.ts`):
   - `ReviewTopic` (Zod enum, values above), `ReviewQuestion` = `Question` shape with `topic: ReviewTopic`
   - `AdviceArea = z.enum(['cost','reliability','security','operations','fit'])`
@@ -70,19 +72,44 @@ it('leaves graphContentHash unchanged when advice is added', () => {
   expect(graphContentHash(withAdvice)).toBe(graphContentHash(base));
 });
 it('marks open advice outdated when a cited node changes', () => {
-  const edited = { ...withAdvice, nodes: withAdvice.nodes.map(n => n.id === 'n1' ? { ...n, label: 'Renamed' } : n) };
+  const edited = {
+    ...withAdvice,
+    nodes: withAdvice.nodes.map((n) => (n.id === 'n1' ? { ...n, label: 'Renamed' } : n)),
+  };
   expect(adviceState(edited, advice)).toBe('outdated');
 });
-it('does not mark advice outdated when only layout changes', () => { /* move n1 → 'open' */ });
-it('never marks done or dismissed advice outdated', () => { /* status 'done' + edit → 'done' */ });
-it('lists current advice newest record first', () => { /* two records → order by createdAt desc */ });
-it('counts done advice in the summary', () => { expect(adviceSummary(p)).toEqual({ total: 3, done: 1 }); });
-it('sets a dismissed status with a note and timestamp', () => {
-  const p2 = setAdviceStatus(p, 'a1', 'dismissed', 'Budget approved', new Date('2026-12-10T10:00:00Z'));
-  expect(find(p2,'a1')).toMatchObject({ status: 'dismissed', statusNote: 'Budget approved', statusChangedAt: '2026-12-10T10:00:00.000Z' });
+it('does not mark advice outdated when only layout changes', () => {
+  /* move n1 → 'open' */
 });
-it('rejects advice longer than the caps', () => { expect(Advice.safeParse({ ...a, title: 'x'.repeat(121) }).success).toBe(false); });
-it('keeps GapTopic unchanged', () => { expect(GapTopic.options).toHaveLength(9); });
+it('never marks done or dismissed advice outdated', () => {
+  /* status 'done' + edit → 'done' */
+});
+it('lists current advice newest record first', () => {
+  /* two records → order by createdAt desc */
+});
+it('counts done advice in the summary', () => {
+  expect(adviceSummary(p)).toEqual({ total: 3, done: 1 });
+});
+it('sets a dismissed status with a note and timestamp', () => {
+  const p2 = setAdviceStatus(
+    p,
+    'a1',
+    'dismissed',
+    'Budget approved',
+    new Date('2026-12-10T10:00:00Z'),
+  );
+  expect(find(p2, 'a1')).toMatchObject({
+    status: 'dismissed',
+    statusNote: 'Budget approved',
+    statusChangedAt: '2026-12-10T10:00:00.000Z',
+  });
+});
+it('rejects advice longer than the caps', () => {
+  expect(Advice.safeParse({ ...a, title: 'x'.repeat(121) }).success).toBe(false);
+});
+it('keeps GapTopic unchanged', () => {
+  expect(GapTopic.options).toHaveLength(9);
+});
 ```
 
 - [ ] **Step 2: Run** `pnpm --filter @cloudarchitect/domain test advice` — Expected: FAIL (module `./advice` not found).
@@ -94,10 +121,12 @@ it('keeps GapTopic unchanged', () => { expect(GapTopic.options).toHaveLength(9);
 ### Task 2: Review prompt, schema and evidence validation (generator)
 
 **Files:**
+
 - Create: `packages/generator/src/review.ts`, `packages/generator/src/review.test.ts`
 - Modify: `packages/generator/src/index.ts` (export `review.js`)
 
 **Interfaces:**
+
 - Consumes: Task 1 types; `awsCatalog` shape `CatalogSnapshot` (`services[].documentationUrl`, `facts: IntegrationFact[]`); `LlmClient`, `jsonOutputFormat`, `parseOutput`, `callUsage` from `llm.ts`/`prices.ts`.
 - Produces:
   - `type EvidencePool = { facts: { ref: string; id: string; statement: string; sourceUrl: string }[]; docs: { ref: string; serviceId: string; url: string }[] }` — `ref` is `F1…`/`D1…`.
@@ -112,27 +141,47 @@ it('keeps GapTopic unchanged', () => { expect(GapTopic.options).toHaveLength(9);
 ```ts
 it('builds the pool from the services in the diagram', () => {
   const pool = evidencePool(bookstore, awsCatalog);
-  expect(pool.docs.map(d => d.serviceId).sort()).toEqual(distinctServiceIds(bookstore).sort());
-  expect(pool.facts.every(f => f.id.match(/^FACT-\d{3}$/))).toBe(true);
+  expect(pool.docs.map((d) => d.serviceId).sort()).toEqual(distinctServiceIds(bookstore).sort());
+  expect(pool.facts.every((f) => f.id.match(/^FACT-\d{3}$/))).toBe(true);
 });
-it('keeps advice that cites a requirement', () => { expect(validate([{ ...raw, requirementIds: ['R1'] }])).toHaveLength(1); });
-it('keeps advice that cites a fact', () => { expect(validate([{ ...raw, factRefs: ['F1'] }])).toHaveLength(1); });
+it('keeps advice that cites a requirement', () => {
+  expect(validate([{ ...raw, requirementIds: ['R1'] }])).toHaveLength(1);
+});
+it('keeps advice that cites a fact', () => {
+  expect(validate([{ ...raw, factRefs: ['F1'] }])).toHaveLength(1);
+});
 it('drops advice that cites only diagram elements and docs', () => {
-  expect(validate([{ ...raw, nodeIds: ['n1'], docRefs: ['D1'], requirementIds: [], factRefs: [] }])).toEqual([]);
+  expect(
+    validate([{ ...raw, nodeIds: ['n1'], docRefs: ['D1'], requirementIds: [], factRefs: [] }]),
+  ).toEqual([]);
 });
-it('removes unknown ids before deciding', () => { expect(validate([{ ...raw, requirementIds: ['nope'] }])).toEqual([]); });
+it('removes unknown ids before deciding', () => {
+  expect(validate([{ ...raw, requirementIds: ['nope'] }])).toEqual([]);
+});
 it('maps refs to pool urls and strips links from text', () => {
-  const [a] = validate([{ ...raw, requirementIds: ['R1'], docRefs: ['D1'], action: 'See https://evil.example now' }]);
+  const [a] = validate([
+    { ...raw, requirementIds: ['R1'], docRefs: ['D1'], action: 'See https://evil.example now' },
+  ]);
   expect(a.docUrls).toEqual([pool.docs[0].url]);
   expect(a.action).not.toMatch(/https?:/);
 });
-it('caps advice at 10 and stamps open status and basisHash', () => { /* 12 valid in → 10 out, status 'open' */ });
-it('returns questions in ask-allowed mode, at most 3, only ReviewTopic values', () => { /* 5 incl. 'bogus' → 3 valid */ });
+it('caps advice at 10 and stamps open status and basisHash', () => {
+  /* 12 valid in → 10 out, status 'open' */
+});
+it('returns questions in ask-allowed mode, at most 3, only ReviewTopic values', () => {
+  /* 5 incl. 'bogus' → 3 valid */
+});
 it('ignores questions in advice-only mode', async () => {
-  const r = await review(fakeLlm({ kind: 'questions', questions: [q], advice: [], resolvedAdviceIds: [] }), { ...input, mode: 'advice-only' }, 'm');
+  const r = await review(
+    fakeLlm({ kind: 'questions', questions: [q], advice: [], resolvedAdviceIds: [] }),
+    { ...input, mode: 'advice-only' },
+    'm',
+  );
   expect(r.kind).toBe('advice');
 });
-it('keeps only resolvedAdviceIds that exist and are open', () => { /* ['a-open','a-dismissed','x'] → ['a-open'] */ });
+it('keeps only resolvedAdviceIds that exist and are open', () => {
+  /* ['a-open','a-dismissed','x'] → ['a-open'] */
+});
 it('produces schemas OpenAI strict mode and Gemini accept', () => {
   for (const mode of ['ask-allowed', 'advice-only'] as const) {
     const json = jsonOutputFormat(reviewSchema(mode)).schema as JsonSchema;
@@ -140,7 +189,9 @@ it('produces schemas OpenAI strict mode and Gemini accept', () => {
     expect(() => geminiSchema(json)).not.toThrow();
   }
 });
-it('sends skipped topics so the model can say what it could not judge', async () => { /* captured request content includes 'cost-sensitivity' */ });
+it('sends skipped topics so the model can say what it could not judge', async () => {
+  /* captured request content includes 'cost-sensitivity' */
+});
 ```
 
 - [ ] **Step 2: Run** `pnpm --filter @cloudarchitect/generator test review` — Expected: FAIL (module not found).
@@ -151,11 +202,13 @@ it('sends skipped topics so the model can say what it could not judge', async ()
 ### Task 3: Gateway `/api/ai/review`
 
 **Files:**
+
 - Create: `apps/gateway/src/operation.ts` (moved from `generate.ts`: `Operation`, `ClientClosed`, `waitUntilOf`, `invalid`, and `precheck`/`setupRequired`/`failure`/`clientClosed` as functions taking `deps`), `apps/gateway/src/review.ts`, `apps/gateway/src/review.test.ts`
 - Modify: `apps/gateway/src/generate.ts` (import from `operation.ts`, no behaviour change), `apps/gateway/src/app.ts` (remove the `/api/ai/review` stub line 269; call `registerReviewRoutes(app, deps)` after `registerGenerateRoutes`)
 - Docs: `docs/product/prd.md` (FR-021 rewritten to the spec: questions, evidence, history; change-log entry), `docs/security/threat-model.md` and `SECURITY.md` (a second opinion sends the diagram, requirements and earlier advice to the chosen provider), `CHANGELOG.md`
 
 **Interfaces:**
+
 - Consumes: `ReviewRequest`, `ReviewResponse` (Task 1); `review`, `EvidencePool` (Task 2); `GenerateDeps` (rename type to `AiDeps` in `operation.ts`, keep `GenerateDeps` as an alias).
 - Produces: `registerReviewRoutes(app: Hono<Env>, deps: AiDeps): void`; `Operation` event union gains `'ai_review'`.
 - Behaviour: same order of checks as `/api/ai/generate` (invalid → setup → model → key → availability); the model id comes from the chosen `ModelChoice` exactly as generation's architecture step does; response `ReviewResponse`; the gateway assigns `SecondOpinion.id`, `createdAt`, `contentHash` (`graphContentHash(project)`), `model`.
@@ -163,14 +216,23 @@ it('sends skipped topics so the model can say what it could not judge', async ()
 - [ ] **Step 1: Write failing tests in `review.test.ts`** (fake `llm` dep as in `generate.test.ts`)
 
 ```ts
-it('returns 400 for a body without a project', async () => { expect((await post({ mode: 'ask-allowed' })).status).toBe(400); });
-it('returns 403 for a model that is not enabled', async () => { /* model 'opus' not in AI_MODELS → 403 model_not_enabled */ });
+it('returns 400 for a body without a project', async () => {
+  expect((await post({ mode: 'ask-allowed' })).status).toBe(400);
+});
+it('returns 403 for a model that is not enabled', async () => {
+  /* model 'opus' not in AI_MODELS → 403 model_not_enabled */
+});
 it('returns questions in ask-allowed mode', async () => {
   const res = await post({ project: handDrawn, mode: 'ask-allowed' }, fakeLlm(questionsReply));
-  expect(await res.json()).toMatchObject({ status: 'questions', questions: [{ topic: 'user-scale' }] });
+  expect(await res.json()).toMatchObject({
+    status: 'questions',
+    questions: [{ topic: 'user-scale' }],
+  });
 });
 it('returns a second opinion with server-set id, time, model and contentHash', async () => {
-  const body = await (await post({ project: bookstore, mode: 'advice-only', model: 'haiku' }, fakeLlm(adviceReply))).json();
+  const body = await (
+    await post({ project: bookstore, mode: 'advice-only', model: 'haiku' }, fakeLlm(adviceReply))
+  ).json();
   expect(body.status).toBe('advice');
   expect(body.opinion).toMatchObject({ model: 'haiku', contentHash: graphContentHash(bookstore) });
   expect(body.opinion.advice.every((a: Advice) => a.status === 'open')).toBe(true);
@@ -178,8 +240,12 @@ it('returns a second opinion with server-set id, time, model and contentHash', a
 it('counts the spend and logs ai_review without content', async () => {
   /* store.addSpend called; log event { event: 'ai_review', outcome: 'done' }; JSON.stringify(logs) contains no requirement text */
 });
-it('returns 413 payload_too_large for a body over 256 KB', async () => { /* project with long requirement texts × many → 413 { error: 'payload_too_large' } */ });
-it('returns 502 generation_failed on unparseable model output', async () => { /* fakeLlm('not json') → 502 */ });
+it('returns 413 payload_too_large for a body over 256 KB', async () => {
+  /* project with long requirement texts × many → 413 { error: 'payload_too_large' } */
+});
+it('returns 502 generation_failed on unparseable model output', async () => {
+  /* fakeLlm('not json') → 502 */
+});
 ```
 
 - [ ] **Step 2: Run** `pnpm --filter @cloudarchitect/gateway test review` — Expected: FAIL.
@@ -193,10 +259,12 @@ it('returns 502 generation_failed on unparseable model output', async () => { /*
 ### Task 4: Web API call and state that survives undo
 
 **Files:**
+
 - Modify: `apps/web/src/api.ts` (add `review`), `apps/web/src/history.ts` (carry `secondOpinions` across undo/redo), `apps/web/src/history.test.ts`, `apps/web/src/api.test.ts`
 - Create: `apps/web/src/secondOpinion.ts`, `apps/web/src/secondOpinion.test.ts`
 
 **Interfaces:**
+
 - Consumes: `ReviewRequest`, `ReviewResponse`, `SecondOpinion`, `setAdviceStatus` (Task 1).
 - Produces:
   - `api.review(body: ReviewRequestInput): Promise<ReviewResponse>` (POST `/api/ai/review`, same error mapping as `api.generate`).
@@ -212,17 +280,32 @@ it('keeps the current second opinions when undoing', () => {
   const r = undo(h, withAdvice)!;
   expect(r.project.secondOpinions).toEqual(withAdvice.secondOpinions);
 });
-it('keeps the current second opinions when redoing', () => { /* same for redo */ });
+it('keeps the current second opinions when redoing', () => {
+  /* same for redo */
+});
 // secondOpinion.test.ts
 it('appends the opinion and resolves earlier open advice', () => {
-  const p = applyOpinion(withAdvice, { status: 'advice', opinion: next, resolvedAdviceIds: ['a1'], usage: { costUsd: 0.01 } }, now);
+  const p = applyOpinion(
+    withAdvice,
+    { status: 'advice', opinion: next, resolvedAdviceIds: ['a1'], usage: { costUsd: 0.01 } },
+    now,
+  );
   expect(p.secondOpinions).toHaveLength(2);
-  expect(find(p, 'a1')).toMatchObject({ status: 'done', statusNote: 'Resolved by a later second opinion' });
+  expect(find(p, 'a1')).toMatchObject({
+    status: 'done',
+    statusNote: 'Resolved by a later second opinion',
+  });
 });
-it('adds C-<topic> requirements for answers and replaces an earlier answer', () => { /* answer twice → one C-user-scale with the latest text */ });
-it('adds nothing for skipped topics', () => { /* answers {} → requirements unchanged */ });
+it('adds C-<topic> requirements for answers and replaces an earlier answer', () => {
+  /* answer twice → one C-user-scale with the latest text */
+});
+it('adds nothing for skipped topics', () => {
+  /* answers {} → requirements unchanged */
+});
 // api.test.ts
-it('posts the review request and returns the parsed body', async () => { /* fetch mock → url '/api/ai/review' */ });
+it('posts the review request and returns the parsed body', async () => {
+  /* fetch mock → url '/api/ai/review' */
+});
 ```
 
 - [ ] **Step 2: Run** `pnpm --filter @cloudarchitect/web test history secondOpinion api` — Expected: FAIL.
@@ -233,12 +316,14 @@ it('posts the review request and returns the parsed body', async () => { /* fetc
 ### Task 5: Second opinion window, Checks rename, advice marks
 
 **Files:**
+
 - Create: `apps/web/src/SecondOpinionPanel.tsx`, `apps/web/src/secondOpinionPanel.test.tsx`, `apps/web/src/adviceMarks.ts`, `apps/web/src/adviceMarks.test.ts`
 - Modify: `apps/web/src/ClarifyCard.tsx` (make it generic over the topic type, `ClarifyCard<T extends string>`, so it accepts `ReviewQuestion`; generation's use is unchanged), `apps/web/src/toolWindows.ts` (add `'opinion'` to `ToolWindowId` and `TOOL_WINDOWS` after `'findings'`), `apps/web/src/App.tsx` (toolbar **Get a second opinion** button, flow, window, Checks label), `apps/web/src/Details.tsx` (selected element shows its advice, labelled "Advice", and its checks, labelled "Check"), `apps/web/src/styles.css`, `apps/web/src/demo.ts` (hide the button in the demo)
 - Fake AI and e2e: `e2e/fake-ai/server.ts` (control route `POST /enqueue { provider, response }`: queued responses are served before replay), `e2e/fixtures/review.json` (hand-written provider replies: one questions reply, one advice reply, per provider format the replay already uses), `e2e/tests/all.spec.ts` (flow test), `e2e/tests/manual.spec.ts` (screenshots)
 - Docs: `docs/manual/` new chapter `07-second-opinion.md` (flow, questions, evidence, statuses, outdated, Checks vs second opinion with the bookstore example) and link in `docs/manual/README.md`; rename Findings → Checks across the manual; `README.md` (feature list, Checks naming); `CHANGELOG.md`
 
 **Interfaces:**
+
 - Consumes: Tasks 1 and 4.
 - Produces: `SecondOpinionPanel({ project, onStatus(adviceId, status, note?), onSelect(ids), onAsk(), busy }): JSX`; `adviceMarks(project): Map<elementId, { count: number; outdated: boolean }>`.
 - Flow in `App.tsx`: click → `api.review({ project, model, mode: 'ask-allowed', skipped: [] })` → if questions, render `ClarifyCard` with `requirements={[]}` and `assumptions={[]}`, then `commit(applyAnswers(...))` as an undoable edit and call again with `mode: 'advice-only'` and the skipped topics → `applyOpinion` committed **without** a history record → open the `'opinion'` window. Status changes commit without a history record. Errors use `showError` like generation.
@@ -247,18 +332,38 @@ it('posts the review request and returns the parsed body', async () => { /* fetc
 
 ```ts
 // secondOpinionPanel.test.tsx (renderToStaticMarkup, as details.test.tsx)
-it('explains what the window is', () => { expect(html).toContain('AI advice for this app, based on its requirements and AWS facts. Can be wrong; you decide.'); });
-it('shows noticed, why here, action and the basis for each item', () => { /* requirement text, fact statement, doc link */ });
-it('shows "removed requirement" for a cited requirement that no longer exists', () => { /* … */ });
-it('shows outdated items with their marker', () => { /* … */ });
-it('shows the empty result line', () => { expect(html).toContain('Nothing app-specific to add. Checks: 2 open.'); });
+it('explains what the window is', () => {
+  expect(html).toContain(
+    'AI advice for this app, based on its requirements and AWS facts. Can be wrong; you decide.',
+  );
+});
+it('shows noticed, why here, action and the basis for each item', () => {
+  /* requirement text, fact statement, doc link */
+});
+it('shows "removed requirement" for a cited requirement that no longer exists', () => {
+  /* … */
+});
+it('shows outdated items with their marker', () => {
+  /* … */
+});
+it('shows the empty result line', () => {
+  expect(html).toContain('Nothing app-specific to add. Checks: 2 open.');
+});
 // adviceMarks.test.ts
-it('counts open advice per element and flags outdated', () => { /* … */ });
-it('ignores done and dismissed advice', () => { /* … */ });
+it('counts open advice per element and flags outdated', () => {
+  /* … */
+});
+it('ignores done and dismissed advice', () => {
+  /* … */
+});
 // toolWindows.test.ts
-it('accepts the opinion window in stored prefs', () => { expect(parseOpenWindows('["opinion"]')).toEqual(['opinion']); });
+it('accepts the opinion window in stored prefs', () => {
+  expect(parseOpenWindows('["opinion"]')).toEqual(['opinion']);
+});
 // e2e all.spec.ts
-test('second opinion: questions, answers, advice, dismiss, undo keeps advice', async () => { /* enqueue replies; assert window items; dismiss with reason; press undo; item still there */ });
+test('second opinion: questions, answers, advice, dismiss, undo keeps advice', async () => {
+  /* enqueue replies; assert window items; dismiss with reason; press undo; item still there */
+});
 ```
 
 - [ ] **Step 2: Run** `pnpm --filter @cloudarchitect/web test` — Expected: FAIL on the new tests.
@@ -282,10 +387,12 @@ test('second opinion: questions, answers, advice, dismiss, undo keeps advice', a
 ### Task 7: Versions as history
 
 **Files:**
+
 - Modify: `apps/web/src/versions.ts`, `apps/web/src/versions.test.ts`, `apps/web/src/App.tsx` (import path keeps a version and adopts the current `projectId`), `apps/web/src/VersionsPanel.tsx`
 - Docs: `docs/manual/06-versions-import-export.md` (warning, labels, import keeps a version), `CHANGELOG.md`
 
 **Interfaces:**
+
 - Consumes: `adviceSummary` (Task 1).
 - Produces:
   - `ReplaceDecision = 'replace' | 'confirm'`; `replaceDecision(current: Project | undefined): ReplaceDecision` — `'confirm'` when: hand edits on a generated diagram (existing rule), any `secondOpinions`, or no `generation` and at least one node. `'replace'` for an untouched generated diagram or an empty/absent project.
@@ -296,17 +403,31 @@ test('second opinion: questions, answers, advice, dismiss, undo keeps advice', a
 - [ ] **Step 1: Write failing tests in `versions.test.ts`**
 
 ```ts
-it('asks to confirm when the diagram has advice', () => { expect(replaceDecision(generatedWithAdvice)).toBe('confirm'); });
-it('asks to confirm for a non-empty hand-drawn diagram', () => { expect(replaceDecision(handDrawn)).toBe('confirm'); });
-it('replaces an untouched generated diagram without asking', () => { expect(replaceDecision(generated)).toBe('replace'); });
-it('replaces an empty canvas without asking', () => { expect(replaceDecision(empty)).toBe('replace'); });
+it('asks to confirm when the diagram has advice', () => {
+  expect(replaceDecision(generatedWithAdvice)).toBe('confirm');
+});
+it('asks to confirm for a non-empty hand-drawn diagram', () => {
+  expect(replaceDecision(handDrawn)).toBe('confirm');
+});
+it('replaces an untouched generated diagram without asking', () => {
+  expect(replaceDecision(generated)).toBe('replace');
+});
+it('replaces an empty canvas without asking', () => {
+  expect(replaceDecision(empty)).toBe('replace');
+});
 it('names what will be kept', () => {
-  expect(replaceWarning(p)).toBe('The current diagram, its 5 checks and 4 pieces of advice will be saved in Versions.');
+  expect(replaceWarning(p)).toBe(
+    'The current diagram, its 5 checks and 4 pieces of advice will be saved in Versions.',
+  );
 });
 it('uses singulars and omits advice when there is none', () => {
-  expect(replaceWarning(oneCheck)).toBe('The current diagram, its 1 check will be saved in Versions.');
+  expect(replaceWarning(oneCheck)).toBe(
+    'The current diagram, its 1 check will be saved in Versions.',
+  );
 });
-it('adds the advice summary to the label', () => { expect(versionLabel(at, toggles, p)).toMatch(/· 4 advice \(2 done\)$/); });
+it('adds the advice summary to the label', () => {
+  expect(versionLabel(at, toggles, p)).toMatch(/· 4 advice \(2 done\)$/);
+});
 ```
 
 - [ ] **Step 2: Run** `pnpm --filter @cloudarchitect/web test versions` — Expected: FAIL.
@@ -319,11 +440,13 @@ it('adds the advice summary to the label', () => { expect(versionLabel(at, toggl
 ### Task 8: Export and import with version history
 
 **Files:**
+
 - Create: `apps/web/src/projectFile.ts`, `apps/web/src/projectFile.test.ts`
 - Modify: `apps/web/src/storage.ts` (`downloadJson`, `readJsonFile`), `apps/web/src/App.tsx` (Export menu checkbox **Include version history**, default on, remembered in prefs; import stores versions), `apps/web/src/prefs.ts`
 - Docs: `docs/manual/06-versions-import-export.md` (option, privacy note "uncheck before sharing"), `docs/security/threat-model.md`, `SECURITY.md`, `CHANGELOG.md`
 
 **Interfaces:**
+
 - Consumes: `ProjectVersion`, `MAX_VERSIONS` (`versions.ts`), `migrateProject`.
 - Produces:
   - `toProjectFile(p: Project, versions: ProjectVersion[] | undefined): unknown` — the project JSON, plus top-level `versions: { createdAt, label, project }[]` (each `project` without `versions`) when given.
@@ -337,17 +460,25 @@ it('adds the advice summary to the label', () => { expect(versionLabel(at, toggl
 it('round-trips a project with history', () => {
   const back = parseProjectFile(JSON.parse(JSON.stringify(toProjectFile(p, versions))));
   expect(back.project).toEqual(p);
-  expect(back.versions.map(v => v.createdAt)).toEqual(versions.map(v => v.createdAt));
+  expect(back.versions.map((v) => v.createdAt)).toEqual(versions.map((v) => v.createdAt));
 });
-it('writes a plain project without the option', () => { expect(toProjectFile(p, undefined)).not.toHaveProperty('versions'); });
-it('imports a 0.4 file unchanged apart from migration', () => { expect(parseProjectFile(v14File).versions).toEqual([]); });
-it('migrates versions from older schemas', () => { expect(parseProjectFile(fileWithV12Version).versions[0].project.schemaVersion).toBe('1.5.0'); });
+it('writes a plain project without the option', () => {
+  expect(toProjectFile(p, undefined)).not.toHaveProperty('versions');
+});
+it('imports a 0.4 file unchanged apart from migration', () => {
+  expect(parseProjectFile(v14File).versions).toEqual([]);
+});
+it('migrates versions from older schemas', () => {
+  expect(parseProjectFile(fileWithV12Version).versions[0].project.schemaVersion).toBe('1.5.0');
+});
 it('merges, dedups and caps versions under the current project id', () => {
   const merged = mergeVersions(existing8, incoming5with2dupes, 'current-id');
   expect(merged).toHaveLength(10);
-  expect(merged.every(v => v.projectId === 'current-id')).toBe(true);
+  expect(merged.every((v) => v.projectId === 'current-id')).toBe(true);
 });
-it('does not nest versions inside exported versions', () => { /* version.project has no 'versions' key */ });
+it('does not nest versions inside exported versions', () => {
+  /* version.project has no 'versions' key */
+});
 ```
 
 - [ ] **Step 2: Run** `pnpm --filter @cloudarchitect/web test projectFile` — Expected: FAIL.
@@ -361,26 +492,35 @@ it('does not nest versions inside exported versions', () => { /* version.project
 ### Task 9: Mermaid export (FR-023)
 
 **Files:**
+
 - Create: `apps/web/src/mermaid.ts`, `apps/web/src/mermaid.test.ts`
 - Modify: `apps/web/src/App.tsx` (Export menu item **Mermaid (.mmd)**, enabled in the demo), `apps/web/package.json` (devDependency `mermaid` for the parse test only)
 - Docs: `docs/manual/06-versions-import-export.md` (Mermaid item, README paste example), `docs/product/prd.md` (FR-023 done), `README.md`, `CHANGELOG.md`
 
 **Interfaces:**
+
 - Produces: `toMermaid(p: Project, catalog: CatalogSnapshot): string`.
 - Output: `flowchart LR`; one `subgraph` per container, nested as in the diagram, titled with the container label; nodes `id["Label<br/>Service name"]`; external actors outside every subgraph; edges `a -->|label or protocol| b` (no `|…|` when neither). Ids are `n_` + id with non-`[A-Za-z0-9_]` replaced by `_`, deduplicated with a numeric suffix. Labels escape `"` as `#quot;`, and `[`, `]`, `|`, `#`, `;` and newlines are replaced or encoded so the parser accepts them.
 
 - [ ] **Step 1: Write failing tests**
 
 ```ts
-it('nests subgraphs as containers are nested', () => { /* region inside aws-cloud → nested subgraph lines */ });
-it('puts external actors outside all subgraphs', () => { /* … */ });
-it('labels edges with label, else protocol, else none', () => { /* … */ });
+it('nests subgraphs as containers are nested', () => {
+  /* region inside aws-cloud → nested subgraph lines */
+});
+it('puts external actors outside all subgraphs', () => {
+  /* … */
+});
+it('labels edges with label, else protocol, else none', () => {
+  /* … */
+});
 it('escapes labels and ids that would break Mermaid', async () => {
   const text = toMermaid(nasty, awsCatalog); // labels with " [ ] # ; | and a newline; id 'a-b.c'
   await expect(mermaid.parse(text)).resolves.toBeTruthy();
 });
 it('parses for every gallery example', async () => {
-  for (const ex of galleryProjects) await expect(mermaid.parse(toMermaid(ex, awsCatalog))).resolves.toBeTruthy();
+  for (const ex of galleryProjects)
+    await expect(mermaid.parse(toMermaid(ex, awsCatalog))).resolves.toBeTruthy();
 });
 ```
 
