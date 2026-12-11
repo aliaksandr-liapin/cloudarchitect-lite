@@ -59,13 +59,15 @@ type Props = {
   onSelect(ids: string[]): void;
   onAsk(): void;
   busy: boolean;
+  /** A second opinion is being asked for: its button shows a spinner. */
+  running?: boolean;
   /** Why "Get a second opinion" cannot run now; disables it. */
   unavailable?: string;
 };
 
 /** The Second opinion window: every record since the last generation, newest first. */
 export function SecondOpinionPanel(props: Props) {
-  const { project, busy, onAsk, unavailable } = props;
+  const { project, busy, running = false, onAsk, unavailable } = props;
   const records = [...project.secondOpinions].sort((x, y) =>
     x.createdAt < y.createdAt ? 1 : x.createdAt > y.createdAt ? -1 : 0,
   );
@@ -76,8 +78,10 @@ export function SecondOpinionPanel(props: Props) {
         className="primary"
         disabled={busy || Boolean(unavailable)}
         title={unavailable}
+        aria-busy={running || undefined}
         onClick={onAsk}
       >
+        {running && <span className="spinner" aria-hidden="true" />}
         Get a second opinion
       </button>
       {unavailable && <p className="muted small">{unavailable}</p>}

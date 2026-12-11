@@ -1,18 +1,40 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup as render } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { formatElapsed, STEPS } from './GenerationStatus';
+import { BusyBanner, formatElapsed, stepText } from './GenerationStatus';
 
-describe('generation status', () => {
-  it('formats elapsed time as m:ss', () => {
-    expect(formatElapsed(0)).toBe('0:00');
-    expect(formatElapsed(7000)).toBe('0:07');
-    expect(formatElapsed(65000)).toBe('1:05');
+describe('busy status', () => {
+  it('formats elapsed time in whole seconds', () => {
+    expect(formatElapsed(0)).toBe('0 s');
+    expect(formatElapsed(7999)).toBe('7 s');
+    expect(formatElapsed(65000)).toBe('65 s');
+    expect(formatElapsed(-500)).toBe('0 s');
   });
 
-  it('lists the three steps in order', () => {
-    expect(STEPS.map((s) => s.label)).toEqual([
-      'Reading your requirements',
-      'Designing the architecture',
-      'Checking the design',
-    ]);
+  it('names the step: reading, then drawing; a second opinion has its own text', () => {
+    expect(stepText('reading')).toBe('Reading your description…');
+    expect(stepText('designing')).toBe('Drawing the diagram…');
+    // After the response the browser still checks and lays out the design: still drawing.
+    expect(stepText('checking')).toBe('Drawing the diagram…');
+    expect(stepText('reviewing')).toBe('Getting a second opinion…');
+  });
+
+  it('the banner is a polite live status with the step, the time and Cancel', () => {
+    const html = render(
+      createElement(BusyBanner, { step: 'reading', startedAt: Date.now(), onCancel: () => {} }),
+    );
+    expect(html).toMatch(
+      /role="status"[^>]*aria-live="polite"|aria-live="polite"[^>]*role="status"/,
+    );
+    expect(html).toContain('Reading your description…');
+    expect(html).toContain('0 s');
+    expect(html).toContain('<span class="spinner" aria-hidden="true"></span>');
+    expect(html).toContain('>Cancel</button>');
+  });
+
+  it('the banner has no Cancel once nothing can be cancelled', () => {
+    const html = render(createElement(BusyBanner, { step: 'checking', startedAt: Date.now() }));
+    expect(html).toContain('Drawing the diagram…');
+    expect(html).not.toContain('Cancel');
   });
 });

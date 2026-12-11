@@ -104,6 +104,7 @@ export function AddPanel({
         {atLimit && <p className="muted small">This design has the maximum of 150 components.</p>}
         <input
           type="search"
+          className="input"
           aria-label="Search services"
           placeholder="Search services"
           value={query}

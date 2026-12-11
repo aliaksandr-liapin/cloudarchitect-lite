@@ -61,6 +61,29 @@ describe('tool windows UI', () => {
     expect(html).toContain('<h2>Checks</h2>');
     expect(html).toContain('aria-label="Close Checks"');
   });
+  it('ToolWindow has a keyboard-reachable resize handle on its right edge', () => {
+    const html = render(
+      <ToolWindow
+        title="Second opinion"
+        width={480}
+        maxWidth={720}
+        onClose={() => {}}
+        onWidth={() => {}}
+        onWidthDone={() => {}}
+        onWidthReset={() => {}}
+      >
+        <p>x</p>
+      </ToolWindow>,
+    );
+    expect(html).toContain('style="--window-w:480px"');
+    expect(html).toContain('role="separator"');
+    expect(html).toContain('aria-orientation="vertical"');
+    expect(html).toContain('aria-label="Resize Second opinion"');
+    expect(html).toContain('aria-valuenow="480"');
+    expect(html).toContain('aria-valuemin="280"');
+    expect(html).toContain('aria-valuemax="720"');
+    expect(html).toContain('tabindex="0"');
+  });
   it('panels no longer render a details wrapper', () => {
     expect(
       render(<AddPanel disabled={false} atLimit={false} iconUrls={{}} onAdd={() => {}} />),

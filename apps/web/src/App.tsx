@@ -37,7 +37,7 @@ import { api, ApiError, type ReviewRequestInput } from './api';
 import { errorCode, errorMessage, isTransient } from './errors';
 import { ClarifyCard } from './ClarifyCard';
 import { GeneratePanel, type GenerateInput } from './GeneratePanel';
-import { GenerationStatus, type StepId } from './GenerationStatus';
+import { BusyBanner, type StepId } from './GenerationStatus';
 import { edgeTypes } from './edges';
 import {
   applyLayout,
@@ -140,13 +140,19 @@ import { applyAnswers, applyOpinion, replaceWithGenerated } from './secondOpinio
 import { SecondOpinionPanel } from './SecondOpinionPanel';
 import { HelpLink, PanelToggle, ToolToggles, ToolWindow, WINDOW_TITLES } from './ToolWindow';
 import {
+  clampWindowWidth,
   freeArea,
+  maxWindowWidth,
   readOpenWindows,
+  readWindowWidths,
   revealDelta,
   TOOL_WINDOWS_KEY,
   toggleWindow,
+  windowWidth,
+  writeWindowWidths,
   type Box,
   type ToolWindowId,
+  type WindowWidths,
 } from './toolWindows';
 import { VersionsPanel } from './VersionsPanel';
 
@@ -207,6 +213,7 @@ export function App() {
   const [setupPending, setSetupPending] = useState(false);
   const modelState = useModelChoice();
   const [step, setStep] = useState<StepId>();
+  /** When the running generation or second opinion started: the busy banner's timer. */
   const [startedAt, setStartedAt] = useState<number>();
   /** Startup could not read browser storage: edit in memory only, never save over the stored project. */
   const [storageDown, setStorageDown] = useState(false);
@@ -233,6 +240,25 @@ export function App() {
     const next = toggleWindow(openWindows, id);
     setOpenWindows(next);
     writePref(TOOL_WINDOWS_KEY, JSON.stringify(next));
+  };
+  /** Widths the user dragged tool windows to, kept per browser; saved when a gesture ends. */
+  const [windowWidths, setWindowWidths] = useState<WindowWidths>(readWindowWidths);
+  const windowWidthChangedRef = useRef(false);
+  const chooseWindowWidth = (id: ToolWindowId, width: number) => {
+    windowWidthChangedRef.current = true;
+    setWindowWidths((ws) => ({ ...ws, [id]: Math.round(clampWindowWidth(width, winWidth)) }));
+  };
+  const saveWindowWidths = () => {
+    if (!windowWidthChangedRef.current) return;
+    windowWidthChangedRef.current = false;
+    writeWindowWidths(windowWidths);
+  };
+  const resetWindowWidth = (id: ToolWindowId) => {
+    const next = { ...windowWidths };
+    delete next[id];
+    windowWidthChangedRef.current = false;
+    setWindowWidths(next);
+    writeWindowWidths(next);
   };
   /** The side panel starts shown on every load; hiding it lasts until the next reload. */
   const [sidePanel, setSidePanel] = useState(true);
@@ -869,6 +895,7 @@ export function App() {
     reviewAbortRef.current = ac;
     setError(undefined);
     setToast(undefined);
+    setStartedAt(Date.now());
     setReviewing(true);
     try {
       return await api.review(
@@ -1336,8 +1363,10 @@ export function App() {
             title={
               opinionUnavailable ?? 'AI advice specific to this app, based on its requirements'
             }
+            aria-busy={reviewing || undefined}
             onClick={() => void askSecondOpinion()}
           >
+            {reviewing && <span className="spinner" aria-hidden="true" />}
             Get a second opinion
           </button>
         )}
@@ -1632,30 +1661,16 @@ export function App() {
               />
             </div>
           )}
-          {reviewing && (
-            <div className="gen-overlay">
-              <div className="gen-status">
-                <div className="row">
-                  <span className="spinner" aria-hidden="true" />
-                  <span role="status" aria-live="polite" className="gen-current">
-                    Getting a second opinion…
-                  </span>
-                  <span className="spacer" />
-                  <button onClick={cancelReview}>Cancel</button>
-                </div>
-              </div>
-            </div>
+          {reviewing && startedAt !== undefined && (
+            <BusyBanner step="reviewing" startedAt={startedAt} onCancel={cancelReview} />
           )}
           {step && startedAt !== undefined && (
-            <div className="gen-overlay">
-              <GenerationStatus
-                step={step}
-                startedAt={startedAt}
-                typicalSeconds={typicalSeconds}
-                cancellable={cancellable}
-                onCancel={cancel}
-              />
-            </div>
+            <BusyBanner
+              step={step}
+              startedAt={startedAt}
+              typicalSeconds={step === 'checking' ? undefined : typicalSeconds}
+              onCancel={cancellable ? cancel : undefined}
+            />
           )}
           <ReactFlow
             nodes={shownNodes}
@@ -1728,6 +1743,7 @@ export function App() {
                         project={project}
                         checks={findings.length}
                         busy={busy || reviewQuestions !== undefined}
+                        running={reviewing}
                         unavailable={opinionUnavailable}
                         onAsk={() => void askSecondOpinion()}
                         onStatus={setStatus}
@@ -1746,6 +1762,11 @@ export function App() {
                     key={id}
                     title={WINDOW_TITLES[id]}
                     onClose={() => toggleToolWindow(id)}
+                    width={windowWidth(windowWidths, id, winWidth)}
+                    maxWidth={maxWindowWidth(winWidth)}
+                    onWidth={(w) => chooseWindowWidth(id, w)}
+                    onWidthDone={saveWindowWidths}
+                    onWidthReset={() => resetWindowWidth(id)}
                   >
                     {body}
                   </ToolWindow>

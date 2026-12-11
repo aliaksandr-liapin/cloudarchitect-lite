@@ -31,8 +31,10 @@ error you can retry, they come back with your answers.
 
 ## The result
 
-The design appears after about 30 to 65 seconds, depending on the model. Progress shows in the
-middle of the canvas, step by step, with the time so far; **Cancel** there stops it.
+The design appears after about 30 to 65 seconds, depending on the model. While it is on its way, a
+banner over the top of the canvas says what is happening (_Reading your description…_, then
+_Drawing the diagram…_), with the seconds so far and the model's usual wait; **Cancel** in the
+banner stops it. The **Generate** button shows a small spinner meanwhile.
 
 - It uses only services from a curated catalog of 38 AWS services, placed in containers (cloud,
   region, VPC, Availability Zone, subnet). A service the catalog does not know is shown as

@@ -214,7 +214,7 @@ export async function generate(page: Page, prompt: string): Promise<void> {
       page.getByRole('banner').getByRole('button', { name: 'Get a second opinion' }),
     ).toBeDisabled();
     // Hold the answer until the drawing state is checked: the questions close and the progress
-    // shows in the middle of the canvas.
+    // shows in the banner over the canvas.
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     let sent = () => {};
@@ -231,7 +231,7 @@ export async function generate(page: Page, prompt: string): Promise<void> {
       page
         .getByRole('region', { name: 'Architecture canvas' })
         .getByRole('status')
-        .filter({ hasText: 'Designing the architecture' }),
+        .filter({ hasText: 'Drawing the diagram…' }),
     ).toBeVisible();
     release();
     await passed;

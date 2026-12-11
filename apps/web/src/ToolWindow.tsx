@@ -1,6 +1,11 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { REPO_URL } from './demo';
-import { TOOL_WINDOWS, type ToolWindowId } from './toolWindows';
+import {
+  TOOL_WINDOWS,
+  WINDOW_WIDTH_MIN,
+  WINDOW_WIDTH_STEP,
+  type ToolWindowId,
+} from './toolWindows';
 
 export const WINDOW_TITLES: Record<ToolWindowId, string> = {
   add: 'Add',
@@ -10,18 +15,41 @@ export const WINDOW_TITLES: Record<ToolWindowId, string> = {
   model: 'AI model',
 };
 
-/** A panel floating over the canvas, with a title bar and a close button. */
+/** Resizing from the right-hand edge; App clamps each width and saves it when the gesture ends. */
+export interface WindowResize {
+  width: number;
+  maxWidth: number;
+  /** A width asked for by a drag or an arrow key, not clamped yet. */
+  onWidth(width: number): void;
+  /** The drag or key press is over: save the width. */
+  onWidthDone(): void;
+  /** Double-click on the handle: back to the default width. */
+  onWidthReset(): void;
+}
+
+/** A panel floating over the canvas, with a title bar, a close button and a resize handle. */
 export function ToolWindow({
   title,
   onClose,
   children,
+  ...resize
 }: {
   title: string;
   onClose(): void;
   children: ReactNode;
-}) {
+} & Partial<WindowResize>) {
+  const { width, maxWidth, onWidth, onWidthDone, onWidthReset } = resize;
   return (
-    <section className="tool-window" aria-label={title}>
+    <section
+      className="tool-window"
+      aria-label={title}
+      // A custom property, so a phone-width layout can ignore it (styles.css).
+      style={
+        width === undefined
+          ? undefined
+          : ({ '--window-w': `${Math.round(width)}px` } as CSSProperties)
+      }
+    >
       <header>
         <h2>{title}</h2>
         <button
@@ -34,6 +62,35 @@ export function ToolWindow({
         </button>
       </header>
       <div className="tool-window-body">{children}</div>
+      {width !== undefined && onWidth && (
+        <div
+          className="resize-handle tool-window-resize"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={`Resize ${title}`}
+          aria-valuenow={Math.round(width)}
+          aria-valuemin={WINDOW_WIDTH_MIN}
+          aria-valuemax={maxWidth}
+          tabIndex={0}
+          title="Drag to resize; double-click for the default width"
+          onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+          onPointerMove={(e) => {
+            const handle = e.currentTarget;
+            const left = handle.parentElement?.getBoundingClientRect().left;
+            if (handle.hasPointerCapture(e.pointerId) && left !== undefined)
+              onWidth(e.clientX - left);
+          }}
+          onPointerUp={onWidthDone}
+          onPointerCancel={onWidthDone}
+          onDoubleClick={onWidthReset}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            e.preventDefault();
+            onWidth(width + (e.key === 'ArrowRight' ? WINDOW_WIDTH_STEP : -WINDOW_WIDTH_STEP));
+          }}
+          onKeyUp={onWidthDone}
+        />
+      )}
     </section>
   );
 }

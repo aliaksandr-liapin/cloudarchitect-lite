@@ -1,11 +1,31 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  clampWindowWidth,
   freeArea,
+  maxWindowWidth,
   parseOpenWindows,
+  parseWindowWidths,
   readOpenWindows,
+  readWindowWidths,
   revealDelta,
   toggleWindow,
+  WINDOW_WIDTH_DEFAULT,
+  WINDOW_WIDTHS_KEY,
+  windowWidth,
+  writeWindowWidths,
 } from './toolWindows';
+
+afterEach(() => vi.unstubAllGlobals());
+
+/** A working localStorage, kept in a map. */
+function memoryStorage(): Map<string, string> {
+  const store = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+  });
+  return store;
+}
 
 describe('tool windows', () => {
   it('toggleWindow opens in the fixed order and closes', () => {
@@ -81,5 +101,58 @@ describe('free canvas area', () => {
       dx: 766,
       dy: 0,
     });
+  });
+});
+
+describe('tool window width', () => {
+  it('is 320 px by default', () => {
+    expect(WINDOW_WIDTH_DEFAULT).toBe(320);
+    expect(windowWidth({}, 'opinion', 1440)).toBe(320);
+  });
+  it('the maximum is 720 px or 60% of the window, whichever is smaller, never below 280', () => {
+    expect(maxWindowWidth(2000)).toBe(720);
+    expect(maxWindowWidth(1000)).toBe(600);
+    expect(maxWindowWidth(1001)).toBe(600);
+    expect(maxWindowWidth(400)).toBe(280);
+  });
+  it('clamps to 280 px … the maximum', () => {
+    expect(clampWindowWidth(500, 1440)).toBe(500);
+    expect(clampWindowWidth(100, 1440)).toBe(280);
+    expect(clampWindowWidth(900, 1440)).toBe(720);
+    expect(clampWindowWidth(700, 1000)).toBe(600);
+    // On a narrow window the minimum wins.
+    expect(clampWindowWidth(500, 400)).toBe(280);
+  });
+  it('a saved width is clamped to the current window', () => {
+    expect(windowWidth({ opinion: 700 }, 'opinion', 1440)).toBe(700);
+    expect(windowWidth({ opinion: 700 }, 'opinion', 1000)).toBe(600);
+    expect(windowWidth({ opinion: 700 }, 'add', 1440)).toBe(320);
+  });
+  it('parseWindowWidths keeps known ids with a positive number', () => {
+    expect(parseWindowWidths('{"opinion":480,"add":"wide","nope":400,"versions":-3}')).toEqual({
+      opinion: 480,
+    });
+    expect(parseWindowWidths('[480]')).toBeUndefined();
+    expect(parseWindowWidths('null')).toBeUndefined();
+    expect(parseWindowWidths('not json')).toBeUndefined();
+  });
+  it('round-trips through the browser preferences', () => {
+    const store = memoryStorage();
+    expect(readWindowWidths()).toEqual({});
+    writeWindowWidths({ opinion: 512, findings: 400 });
+    expect(JSON.parse(store.get(WINDOW_WIDTHS_KEY)!)).toEqual({ opinion: 512, findings: 400 });
+    expect(readWindowWidths()).toEqual({ opinion: 512, findings: 400 });
+  });
+  it('reads nothing when storage is blocked', () => {
+    vi.stubGlobal('localStorage', {
+      getItem() {
+        throw new Error('blocked');
+      },
+      setItem() {
+        throw new Error('blocked');
+      },
+    });
+    expect(readWindowWidths()).toEqual({});
+    expect(() => writeWindowWidths({ add: 300 })).not.toThrow();
   });
 });

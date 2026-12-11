@@ -13,7 +13,9 @@ which has no AI.
 
 Click **Get a second opinion** in the toolbar (or the same button in the Second opinion window).
 It uses the model chosen in the **AI model** window, is charged like a generation and counts
-towards the same daily and monthly limits. The button is greyed out, with the reason on hover,
+towards the same daily and monthly limits. While the AI works, a banner over the top of the canvas
+says _Getting a second opinion…_ with the seconds so far, and its **Cancel** stops the request; the
+button shows a small spinner. The button is greyed out, with the reason on hover,
 when there is no diagram yet or the AI service is not set up.
 
 The AI provider receives the diagram, the requirements, the current checks and the earlier advice
