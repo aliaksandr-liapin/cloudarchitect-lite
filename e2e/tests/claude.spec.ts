@@ -164,13 +164,15 @@ test('import', async () => {
       timeout: CANVAS_TIMEOUT_MS,
     });
   }
+  // The diagram the import replaced was kept as a version.
+  await expect(versionsHeading(5)).toBeVisible();
 });
 
 test('reload', async () => {
   await page.reload();
   await expect(page.getByRole('banner').getByText(dental.name, { exact: true })).toBeVisible();
   await expectNodes(page, dental);
-  await expect(versionsHeading(4)).toBeVisible();
+  await expect(versionsHeading(5)).toBeVisible();
 });
 
 test('add a service by hand and see its finding', async () => {

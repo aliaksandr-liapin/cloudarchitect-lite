@@ -117,6 +117,11 @@ test('generate', async () => {
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
   const questions = page.getByRole('region', { name: 'Clarify before drawing' });
   const done = page.getByRole('status').filter({ hasText: 'New diagram generated' });
+  // The sample on the canvas is worth keeping, so Generate asks first.
+  const warning = page.getByRole('dialog').filter({ hasText: 'will be saved in Versions' });
+  await expect(warning).toBeVisible();
+  await shotOf('replace-warning', warning, 4);
+  await warning.getByRole('button', { name: 'Generate' }).click();
   await expect(questions.or(done)).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
   if (await questions.isVisible()) {
     await shot('generate-questions');

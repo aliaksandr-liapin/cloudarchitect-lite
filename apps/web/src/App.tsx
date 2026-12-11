@@ -154,14 +154,13 @@ interface DialogSpec {
   message: string;
   actions: { label: string; value: string; primary?: boolean }[];
 }
-const EDITED_DIALOG: DialogSpec = {
-  message:
-    'You edited this diagram by hand. Generating replaces it; your edited version is kept in Versions.',
+const replaceDialog = (message: string): DialogSpec => ({
+  message,
   actions: [
     { label: 'Cancel', value: 'cancel' },
     { label: 'Generate', value: 'replace', primary: true },
   ],
-};
+});
 const STORAGE_DIALOG: DialogSpec = {
   message:
     'Could not keep a copy of the current diagram in browser storage. Export it as JSON first, or replace it anyway?',
@@ -426,7 +425,7 @@ export function App() {
   };
 
   const replaceUi: ReplaceUi = {
-    confirmEdits: async () => (await ask(EDITED_DIALOG)) === 'replace',
+    confirmEdits: async (message) => (await ask(replaceDialog(message))) === 'replace',
     storageFailed: async () => (await ask(STORAGE_DIALOG)) as 'cancel' | 'replace' | 'export',
     exportJson: downloadJson,
   };
@@ -1467,12 +1466,23 @@ export function App() {
               const file = e.target.files?.[0];
               if (file)
                 readJsonFile(file).then(
-                  (p) => {
-                    clearHistory();
-                    return commit(p, false, { recover: true, fit: true }).catch((err: unknown) =>
-                      setError(errorMessage(err)),
-                    );
-                  },
+                  (p) =>
+                    exclusive(async () => {
+                      const current = projectRef.current;
+                      const kept = await keepCurrent(versionStore(), current, replaceUi);
+                      if (!kept) return;
+                      if (kept.saved && current) await refreshVersions(current.projectId);
+                      clearHistory();
+                      await commit(
+                        {
+                          ...p,
+                          projectId: current?.projectId ?? p.projectId,
+                          revision: (current?.revision ?? 0) + 1,
+                        },
+                        false,
+                        { recover: true, fit: true },
+                      );
+                    }).catch(showError),
                   (err: Error) => setError(err.message),
                 );
             }}

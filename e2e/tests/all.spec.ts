@@ -20,6 +20,7 @@ import {
   finishWizard,
   generate,
   GENERATION_TIMEOUT_MS,
+  openWindow,
   resetFake,
   selectModel,
 } from './helpers.ts';
@@ -143,5 +144,37 @@ test('second opinion: questions, answers, advice, dismiss, undo keeps advice', a
   await expect(opinion.getByText('C-traffic-pattern: removed requirement')).toBeVisible();
   await expect(items).toHaveCount(3);
   await expect(waf.getByRole('button', { name: 'Reopen' })).toBeVisible();
+  await closeWindows(page);
+});
+
+test('regenerate warns and keeps advice in Versions', async () => {
+  await selectModel(page, MODEL_LABEL.anthropic);
+  await page.getByPlaceholder('Describe your application').fill(PROMPTS.anthropic[0]);
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(
+    /The current diagram, its \d+ checks? and 3 pieces of advice will be saved in Versions\./,
+  );
+  await dialog.getByRole('button', { name: 'Generate' }).click();
+
+  const questions = page.getByRole('region', { name: 'Clarify before drawing' });
+  const done = page.getByRole('status').filter({ hasText: 'New diagram generated' });
+  await expect(questions.or(done)).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
+  if (await questions.isVisible())
+    await questions.getByRole('button', { name: 'Continue' }).click();
+  await expect(done).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
+  // The new diagram has no advice marks.
+  await expect(canvas(page).locator('.advice-mark')).toHaveCount(0);
+
+  await openWindow(page, 'Versions');
+  const versions = page.getByRole('region', { name: 'Versions', exact: true });
+  await expect(versions.getByText(/· 3 advice \(0 done\)$/).first()).toBeVisible();
+  await versions.getByRole('button', { name: 'Restore', exact: true }).first().click();
+
+  await openWindow(page, 'Second opinion');
+  const opinion = page.getByRole('region', { name: 'Second opinion', exact: true });
+  await expect(opinion.locator('.advice')).toHaveCount(3);
+  await expect(canvas(page).locator('.advice-mark').first()).toBeVisible();
   await closeWindows(page);
 });

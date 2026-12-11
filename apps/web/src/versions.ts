@@ -1,4 +1,5 @@
 import {
+  adviceSummary,
   graphContentHash,
   toggleLabels,
   type DesignToggles,
@@ -27,10 +28,13 @@ export const MAX_VERSIONS = 10;
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** 'HH:MM' in local time, followed by the enabled design toggles when there are any. */
-export function versionLabel(at: Date, toggles: DesignToggles): string {
+export function versionLabel(at: Date, toggles: DesignToggles, project?: Project): string {
   const time = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
   const labels = toggleLabels(toggles);
-  return labels.length ? `${time} · ${labels.join(', ')}` : time;
+  let label = labels.length ? `${time} · ${labels.join(', ')}` : time;
+  const advice = project ? adviceSummary(project) : { total: 0, done: 0 };
+  if (advice.total > 0) label += ` · ${advice.total} advice (${advice.done} done)`;
+  return label;
 }
 
 const newestFirst = (a: ProjectVersion, b: ProjectVersion) =>
@@ -46,7 +50,7 @@ export async function saveVersion(
   const version: ProjectVersion = {
     projectId: project.projectId,
     createdAt: now.toISOString(),
-    label: versionLabel(now, toggles),
+    label: versionLabel(now, toggles, project),
     toggles,
     project,
   };
@@ -56,19 +60,34 @@ export async function saveVersion(
   return version;
 }
 
-export type ReplaceDecision = 'replace' | 'confirm-edits';
+export type ReplaceDecision = 'replace' | 'confirm';
 
-/** Manual edits to a generated graph (layout excluded) need confirmation before an AI result replaces it. */
+/**
+ * An untouched generated diagram or an empty canvas is replaced silently. Hand edits, any second
+ * opinion, or a hand-drawn diagram (no generation) with nodes need confirmation.
+ */
 export function replaceDecision(current: Project | undefined): ReplaceDecision {
-  return current?.generation && graphContentHash(current) !== current.generation.contentHash
-    ? 'confirm-edits'
-    : 'replace';
+  if (!current) return 'replace';
+  if (current.secondOpinions.length > 0) return 'confirm';
+  if (current.generation) {
+    return graphContentHash(current) !== current.generation.contentHash ? 'confirm' : 'replace';
+  }
+  return current.nodes.length > 0 ? 'confirm' : 'replace';
+}
+
+/** Names what the replace step keeps in Versions. */
+export function replaceWarning(p: Project): string {
+  const c = p.findings.length;
+  const a = adviceSummary(p).total;
+  const checks = `${c} ${c === 1 ? 'check' : 'checks'}`;
+  const advice = a > 0 ? ` and ${a} ${a === 1 ? 'piece of advice' : 'pieces of advice'}` : '';
+  return `The current diagram, its ${checks}${advice} will be saved in Versions.`;
 }
 
 /** The dialogs the replace step needs; App implements them with its in-app confirmation. */
 export interface ReplaceUi {
-  /** The diagram was edited by hand: true to replace it anyway. */
-  confirmEdits(): Promise<boolean>;
+  /** The diagram has content worth keeping: true to replace it anyway. */
+  confirmEdits(message: string): Promise<boolean>;
   /** Keeping a version failed: stop, go on, or export JSON and go on. */
   storageFailed(): Promise<'cancel' | 'replace' | 'export'>;
   exportJson(p: Project): void;
@@ -106,7 +125,12 @@ export async function prepareReplace(
   current: Project | undefined,
   ui: ReplaceUi,
 ): Promise<Kept | undefined> {
-  if (replaceDecision(current) === 'confirm-edits' && !(await ui.confirmEdits())) return undefined;
+  if (
+    current &&
+    replaceDecision(current) === 'confirm' &&
+    !(await ui.confirmEdits(replaceWarning(current)))
+  )
+    return undefined;
   return keepCurrent(store, current, ui);
 }
 

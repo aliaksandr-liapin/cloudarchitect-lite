@@ -7,9 +7,20 @@ Export JSON to back a project up or move it to another computer.
 
 ## Versions
 
-When a generation or a restore replaces the diagram, the diagram it replaces is kept.
+When a generation, a restore or an import replaces the diagram, the diagram it replaces is kept.
 **Versions (n)** in the toolbar lists them, newest first. **Restore** brings one back (and keeps
-the current diagram as a version too).
+the current diagram as a version too). A version holds the whole project as it was, including its
+checks and second-opinion advice, so restoring one brings the advice back. A label shows the time,
+the design options used and, when there is advice, how much of it you had worked through, for
+example "14:32 · 4 advice (2 done)". The newest 10 are kept.
+
+Generate asks first when the diagram has something worth keeping: advice from a second opinion,
+changes you made by hand to a generated diagram, or a diagram you drew yourself. The warning names
+what is kept, for example: "The current diagram, its 5 checks and 4 pieces of advice will be saved
+in Versions." Choose **Generate** to go on or **Cancel** to stop. An untouched generated diagram or
+an empty canvas is replaced without asking.
+
+![The warning before Generate replaces a diagram](images/replace-warning.png)
 
 ![The Versions window](images/versions-window.png)
 
@@ -26,5 +37,5 @@ the current diagram as a version too).
 ## Import
 
 **Import JSON** (the arrow-into-a-tray button in the toolbar) opens a project exported earlier, from this or another computer. Projects from
-older versions are upgraded automatically. Import replaces the diagram on screen and does not add
-it to Versions, so export the current one first if you want to keep it.
+older versions are upgraded automatically. Import replaces the diagram on screen; the diagram it
+replaces is kept in Versions first, so you can restore it.
