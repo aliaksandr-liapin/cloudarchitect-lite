@@ -1,4 +1,5 @@
 import {
+  migrateProject,
   setAdviceStatus,
   type Project,
   type Requirement,
@@ -8,6 +9,20 @@ import {
 } from '@cloudarchitect/domain';
 
 export const RESOLVED_NOTE = 'Resolved by a later second opinion';
+
+/**
+ * A generated project as it replaces the current one: it keeps the current project id, takes the
+ * next revision, and starts with no second opinions (earlier advice stays with the kept version).
+ */
+export function replaceWithGenerated(generated: unknown, current: Project | undefined): Project {
+  const p = migrateProject(generated);
+  return {
+    ...p,
+    projectId: current?.projectId ?? p.projectId,
+    revision: (current?.revision ?? 0) + 1,
+    secondOpinions: [],
+  };
+}
 
 /** Append the new opinion and close the earlier open advice it says is now resolved. */
 export function applyOpinion(

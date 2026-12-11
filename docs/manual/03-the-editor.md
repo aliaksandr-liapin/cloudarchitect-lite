@@ -13,9 +13,9 @@
 - **Get a second opinion** asks the AI for advice on this app: see
   [Second opinion](07-second-opinion.md).
 - The **moon button** switches between light and dark mode.
-- **Auto layout** arranges the whole diagram again.
+- The **Auto layout** button (three linked boxes) arranges the whole diagram again.
 - **↶ ↷** undo and redo (⌘Z / Ctrl+Z, ⇧⌘Z / Ctrl+Shift+Z).
-- **Export** (PNG, SVG or JSON) and **Import JSON**: see
+- **Export** (PNG, SVG or JSON) and **Import JSON** (the arrow into a tray): see
   [Versions, import and export](06-versions-import-export.md).
 - **?** opens this manual.
 - The **panel button** at the far right hides and shows the side panel.

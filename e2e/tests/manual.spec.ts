@@ -37,10 +37,25 @@ async function fit(): Promise<void> {
   await page.getByRole('button', { name: 'Fit View' }).click();
   await page.waitForTimeout(500);
 }
+/**
+ * No focus ring in a screenshot: drop the keyboard focus (a field being typed in keeps it) and
+ * move the pointer off the controls.
+ */
+async function unfocus(): Promise<void> {
+  // A string, so the e2e tsconfig needs no DOM types.
+  await page.evaluate(
+    "document.activeElement instanceof HTMLButtonElement || document.activeElement instanceof HTMLAnchorElement || document.activeElement?.tagName === 'SUMMARY' ? document.activeElement.blur() : undefined",
+  );
+  await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1);
+}
 /** The whole window. */
-const shot = (name: string) => page.screenshot({ path: join(OUT, `${name}.png`) });
+async function shot(name: string): Promise<void> {
+  await unfocus();
+  await page.screenshot({ path: join(OUT, `${name}.png`) });
+}
 /** One element, with a margin of `pad` px around it. */
 async function shotOf(name: string, el: Locator, pad = 12): Promise<void> {
+  await unfocus();
   const box = (await el.boundingBox())!;
   await page.screenshot({
     path: join(OUT, `${name}.png`),

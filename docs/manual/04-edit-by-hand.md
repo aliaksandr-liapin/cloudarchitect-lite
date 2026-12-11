@@ -67,7 +67,7 @@ up to the container around it. Undo brings everything back.
 
 ## Auto layout
 
-**Auto layout** in the toolbar arranges the whole diagram and its connectors again. Moving things
+**Auto layout** in the toolbar (the button with three linked boxes) arranges the whole diagram and its connectors again. Moving things
 by hand keeps your positions.
 
 An outside actor that only receives connectors, such as an identity provider or a payments API that

@@ -25,6 +25,6 @@ the current diagram as a version too).
 
 ## Import
 
-**Import JSON** opens a project exported earlier, from this or another computer. Projects from
+**Import JSON** (the arrow-into-a-tray button in the toolbar) opens a project exported earlier, from this or another computer. Projects from
 older versions are upgraded automatically. Import replaces the diagram on screen and does not add
 it to Versions, so export the current one first if you want to keep it.

@@ -9,7 +9,7 @@ import {
 } from '@cloudarchitect/domain';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { DismissForm, SecondOpinionPanel } from './SecondOpinionPanel';
+import { DismissForm, dismissNote, SecondOpinionPanel } from './SecondOpinionPanel';
 
 const fact = awsCatalog.facts[0]!;
 
@@ -201,5 +201,11 @@ describe('SecondOpinionPanel', () => {
     expect(() =>
       Advice.parse({ ...mkAdvice('a1'), status: 'dismissed', statusNote: 'x'.repeat(501) }),
     ).toThrow();
+  });
+
+  it('stores the dismiss reason trimmed and at most 500 characters, or none', () => {
+    expect(dismissNote(`  ${'x'.repeat(600)}  `)).toBe('x'.repeat(500));
+    expect(dismissNote('  We expect growth \n')).toBe('We expect growth');
+    expect(dismissNote('   ')).toBeUndefined();
   });
 });

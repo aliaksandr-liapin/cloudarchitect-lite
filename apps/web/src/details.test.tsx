@@ -279,6 +279,18 @@ describe('Details', () => {
     expect(html).toContain('Alpha is oversized');
     expect(html).toContain('>Check<');
     expect(html).toContain('VR-007: Nothing monitors Alpha');
+    const demo = renderToStaticMarkup(
+      <Details
+        project={p}
+        selection={{ kind: 'node', id: 'a' }}
+        disabled={false}
+        findings={[finding]}
+        showAdvice={false}
+        onEdit={vi.fn()}
+      />,
+    );
+    expect(demo).not.toContain('Alpha is oversized');
+    expect(demo).toContain('VR-007: Nothing monitors Alpha');
     const other = render({ kind: 'node', id: 'b' }, p, false, [finding]);
     expect(other).not.toContain('Alpha is oversized');
     expect(other).not.toContain('VR-007');

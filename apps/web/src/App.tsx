@@ -123,7 +123,7 @@ import {
 } from './prefs';
 import { findingMarks } from './findingMarks';
 import { adviceMarks } from './adviceMarks';
-import { applyAnswers, applyOpinion } from './secondOpinion';
+import { applyAnswers, applyOpinion, replaceWithGenerated } from './secondOpinion';
 import { SecondOpinionPanel } from './SecondOpinionPanel';
 import { HelpLink, PanelToggle, ToolToggles, ToolWindow, WINDOW_TITLES } from './ToolWindow';
 import {
@@ -452,17 +452,7 @@ export function App() {
     preparedRef.current = undefined;
     setStep('checking');
     clearHistory();
-    await commit(
-      {
-        ...migrateProject(generated),
-        projectId: current?.projectId ?? generated.projectId,
-        revision: (current?.revision ?? 0) + 1,
-        // A new generation starts a new version: earlier advice stays with the kept one.
-        secondOpinions: [],
-      },
-      true,
-      { fit: true },
-    );
+    await commit(replaceWithGenerated(generated, current), true, { fit: true });
     setToast({ text: 'New diagram generated', restore: saved });
   };
 
@@ -896,9 +886,12 @@ export function App() {
   const keepOpinion = async (res: Extract<ReviewResponse, { status: 'advice' }>) => {
     const current = projectRef.current;
     if (!current) return;
-    await commit(applyOpinion(current, res, new Date())).catch((err: unknown) =>
-      setError(errorMessage(err)),
-    );
+    try {
+      await commit(applyOpinion(current, res, new Date()));
+    } catch (err) {
+      setError(errorMessage(err));
+      return;
+    }
     showWindow('opinion');
   };
 
@@ -934,7 +927,10 @@ export function App() {
     ) as Partial<Record<ReviewTopic, string>>;
     if (Object.keys(answered).length > 0) await edit((p) => applyAnswers(p, answered, questions));
     const res = await callReview({ mode: 'advice-only', skipped, questionsAsked: questions });
-    if (res?.status === 'advice') await keepOpinion(res);
+    if (!res) return;
+    // Questions are closed in this mode; another round of them is a failed call.
+    if (res.status === 'questions') showError(new ApiError(502, 'generation_failed'));
+    else await keepOpinion(res);
   };
 
   const cancelReview = () => {
@@ -968,7 +964,8 @@ export function App() {
     [project],
   );
   const marks = useMemo(() => findingMarks(findings, project?.edges ?? []), [findings, project]);
-  const advised = useMemo(() => (project ? adviceMarks(project) : new Map()), [project]);
+  // The demo has no second opinion: advice in an imported project gets no markers there.
+  const advised = useMemo(() => (project && !DEMO ? adviceMarks(project) : new Map()), [project]);
   /** Open (and outdated) advice, the count on the Second opinion toggle. */
   const openAdvice = useMemo(
     () =>
@@ -1138,6 +1135,7 @@ export function App() {
   openWindowsRef.current = openWindows;
   const showWindow = useCallback((id: ToolWindowId) => {
     if (openWindowsRef.current.includes(id)) return;
+    if (DEMO && DEMO_HIDDEN_WINDOWS.includes(id)) return;
     const next = toggleWindow(openWindowsRef.current, id);
     openWindowsRef.current = next;
     setOpenWindows(next);
@@ -1345,6 +1343,9 @@ export function App() {
             </svg>
           </button>
           <button
+            className="icon-btn"
+            aria-label="Auto layout"
+            title="Auto layout"
             disabled={busy}
             onClick={() => {
               setLayingOut(true);
@@ -1353,7 +1354,19 @@ export function App() {
               );
             }}
           >
-            Auto layout
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="1.75" y="2" width="4.5" height="3.5" rx="0.75" />
+              <rect x="1.75" y="10.5" width="4.5" height="3.5" rx="0.75" />
+              <rect x="9.75" y="6.25" width="4.5" height="3.5" rx="0.75" />
+              <path d="M6.25 3.75h1.5v8.5h-1.5M7.75 8h2" />
+            </svg>
           </button>
           <div className="seg">
             <button
@@ -1425,8 +1438,25 @@ export function App() {
               </button>
             </div>
           </details>
-          <button disabled={busy} onClick={() => fileInput.current?.click()}>
-            Import JSON
+          <button
+            className="icon-btn"
+            aria-label="Import JSON"
+            title="Import JSON"
+            disabled={busy}
+            onClick={() => fileInput.current?.click()}
+          >
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5" />
+              <path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2" />
+            </svg>
           </button>
           <input
             ref={fileInput}
@@ -1692,6 +1722,7 @@ export function App() {
                   selection={selected}
                   disabled={busy}
                   findings={findings}
+                  showAdvice={!DEMO}
                   onEdit={(ops) => {
                     const removing = ops.some((o) => o.op === 'removeContainer');
                     void edit(ops, removing ? { toast: 'Container deleted' } : {});

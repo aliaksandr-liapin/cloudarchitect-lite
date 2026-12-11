@@ -32,6 +32,8 @@ type Props = {
   disabled: boolean;
   /** The current checks (rule findings); those about the selection are listed. */
   findings?: readonly Finding[];
+  /** List second-opinion advice too (off in the demo, which has no second opinion). */
+  showAdvice?: boolean;
   onEdit: (ops: PatchOp[]) => void;
 };
 
@@ -52,7 +54,7 @@ export function Details(props: Props) {
  * mistaken for AI advice. A component also gets those about the connectors pointing at it, as its
  * markers do. Done and dismissed advice is left out.
  */
-function About({ project, selection, findings = [] }: Props) {
+function About({ project, selection, findings = [], showAdvice = true }: Props) {
   const { kind, id } = selection;
   const incoming =
     kind === 'node' ? project.edges.filter((e) => e.target === id).map((e) => e.id) : [];
@@ -63,7 +65,7 @@ function About({ project, selection, findings = [] }: Props) {
         x.containerIds.includes(id) ||
         x.edgeIds.some((e) => incoming.includes(e));
   const checks = findings.filter(cites);
-  const advice = currentAdvice(project)
+  const advice = (showAdvice ? currentAdvice(project) : [])
     .map(({ advice: a }) => ({ a, state: adviceState(project, a) }))
     .filter(({ a, state }) => (state === 'open' || state === 'outdated') && cites(a));
   if (checks.length === 0 && advice.length === 0) return null;

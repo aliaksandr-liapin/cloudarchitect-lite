@@ -116,6 +116,23 @@ test('budget', async () => {
     const to = await offset();
     return Math.hypot(to.x - from.x, to.y - from.y);
   };
+  // Where browser storage has the node: the reload below must wait for the drop to be saved, or
+  // under load it can reload before the save lands.
+  const saved = async () =>
+    JSON.stringify(
+      await page.evaluate(`new Promise((resolve) => {
+        const open = indexedDB.open('cloudarchitect');
+        open.onsuccess = () => {
+          const all = open.result.transaction('projects').objectStore('projects').getAll();
+          all.onsuccess = () => {
+            const node = all.result.flatMap((p) => p.nodes).find((n) => n.id === ${JSON.stringify(free!.id)});
+            open.result.close();
+            resolve(node ? node.position : null);
+          };
+        };
+      })`),
+    );
+  const savedBefore = await saved();
   const before = await offset();
   const box = (await node.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -123,6 +140,7 @@ test('budget', async () => {
   await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2 + 80, { steps: 10 });
   await page.mouse.up();
   await expect.poll(moved(before)).toBeGreaterThan(50);
+  await expect.poll(saved).not.toBe(savedBefore);
 
   // The drop is saved: after a reload the node is still away from where it was.
   await page.reload();

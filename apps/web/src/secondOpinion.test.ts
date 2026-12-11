@@ -8,7 +8,7 @@ import {
   type SecondOpinion,
 } from '@cloudarchitect/domain';
 import { describe, expect, it } from 'vitest';
-import { applyAnswers, applyOpinion } from './secondOpinion';
+import { applyAnswers, applyOpinion, replaceWithGenerated } from './secondOpinion';
 
 const base: Project = Project.parse({
   schemaVersion: PROJECT_SCHEMA_VERSION,
@@ -113,5 +113,17 @@ describe('applyAnswers', () => {
 
   it('adds nothing for skipped topics', () => {
     expect(applyAnswers(base, {}, [q]).requirements).toEqual(base.requirements);
+  });
+});
+
+describe('replaceWithGenerated', () => {
+  it('starts the generated project with no second opinions, in the current project id', () => {
+    // A generated project that somehow carries advice still starts empty.
+    const generated = { ...withAdvice, projectId: 'gen', revision: 0 };
+    const p = replaceWithGenerated(generated, { ...withAdvice, revision: 7 });
+    expect(p.secondOpinions).toEqual([]);
+    expect(p.projectId).toBe('p');
+    expect(p.revision).toBe(8);
+    expect(replaceWithGenerated(generated, undefined).projectId).toBe('gen');
   });
 });
