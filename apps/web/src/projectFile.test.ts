@@ -91,3 +91,53 @@ describe('storeImportedVersions', () => {
     expect(list.map((v) => v.createdAt)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3].map(at));
   });
 });
+
+describe('hardening', () => {
+  it('puts new versions before removing pruned ones', async () => {
+    const store = new MemoryVersionStore();
+    for (let i = 1; i <= 10; i++) await store.put(version(i));
+    let puts = 0;
+    const real = store.put.bind(store);
+    store.put = async (v) => {
+      if (++puts === 2) throw new Error('quota');
+      return real(v);
+    };
+    await expect(
+      storeImportedVersions(store, [11, 12, 13].map(fileVersion), p.projectId),
+    ).rejects.toThrow('quota');
+    expect(await store.list(p.projectId)).toHaveLength(11);
+  });
+  it('skips malformed incoming entries', () => {
+    const file = {
+      ...p,
+      versions: [
+        null,
+        { label: 'x', project: p },
+        { createdAt: 5, label: 'x', project: p },
+        { createdAt: at(1), label: 'ok' },
+        { createdAt: at(2), label: 'ok', project: p },
+      ],
+    };
+    expect(parseProjectFile(file).versions.map((v) => v.createdAt)).toEqual([at(2)]);
+  });
+  it('caps incoming versions at MAX_VERSIONS, newest first', () => {
+    const file = {
+      ...p,
+      versions: Array.from({ length: 15 }, (_, i) => ({
+        createdAt: at(i),
+        label: 'x',
+        project: p,
+      })),
+    };
+    const got = parseProjectFile(file).versions;
+    expect(got).toHaveLength(MAX_VERSIONS);
+    expect(got[0]!.createdAt).toBe(at(14));
+  });
+  it('keeps one of two incoming versions with the same createdAt', () => {
+    const a = { createdAt: at(1), label: 'a', project: edited(1) };
+    const b = { createdAt: at(1), label: 'b', project: edited(2) };
+    const merged = mergeVersions([], [a, b], 'id');
+    expect(merged).toHaveLength(1);
+    expect(merged[0]!.label).toBe('a');
+  });
+});

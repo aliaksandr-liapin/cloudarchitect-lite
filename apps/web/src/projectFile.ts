@@ -1,4 +1,4 @@
-import { graphContentHash, migrateProject, type Project } from '@cloudarchitect/domain';
+import { migrateProject, type Project } from '@cloudarchitect/domain';
 import { MAX_VERSIONS, type ProjectVersion, type VersionStore } from './versions';
 
 /** A version as written in a project file: no project id, toggles or nested history. */
@@ -29,21 +29,31 @@ export function toProjectFile(p: Project, versions: ProjectVersion[] | undefined
   };
 }
 
+const newestFirst = <T extends { createdAt: string }>(a: T, b: T) =>
+  a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0;
+
 /** Reads a project file of any supported schema, history included (a file without history gives none). */
 export function parseProjectFile(raw: unknown): { project: Project; versions: FileVersion[] } {
   const project = migrateProject(raw);
   const list = (raw as { versions?: unknown } | null)?.versions;
-  const versions = Array.isArray(list)
-    ? list.map((v: { createdAt: string; label: string; project: unknown }) => ({
-        createdAt: String(v.createdAt),
-        label: String(v.label),
-        project: migrateProject(v.project),
-      }))
-    : [];
+  const entries = (Array.isArray(list) ? list : []).filter(
+    (v): v is { createdAt: string; label?: unknown; project: unknown } =>
+      typeof v === 'object' &&
+      v !== null &&
+      typeof (v as { createdAt?: unknown }).createdAt === 'string' &&
+      typeof (v as { project?: unknown }).project === 'object' &&
+      (v as { project?: unknown }).project !== null,
+  );
+  const versions = entries
+    .sort(newestFirst)
+    .slice(0, MAX_VERSIONS)
+    .map((v) => ({
+      createdAt: v.createdAt,
+      label: typeof v.label === 'string' ? v.label : '',
+      project: migrateProject(v.project),
+    }));
   return { project, versions };
 }
-
-const key = (createdAt: string, p: Project) => `${createdAt}|${graphContentHash(p)}`;
 
 /**
  * Existing and incoming versions as one list under `projectId`: duplicates (same time and diagram)
@@ -54,12 +64,12 @@ export function mergeVersions(
   incoming: FileVersion[],
   projectId: string,
 ): ProjectVersion[] {
-  const seen = new Set(existing.map((v) => key(v.createdAt, v.project)));
+  // The store key is (projectId, createdAt), so one version per time: the first one wins.
+  const seen = new Set(existing.map((v) => v.createdAt));
   const added: ProjectVersion[] = [];
-  for (const v of incoming) {
-    const k = key(v.createdAt, v.project);
-    if (seen.has(k)) continue;
-    seen.add(k);
+  for (const v of [...incoming].sort(newestFirst)) {
+    if (seen.has(v.createdAt)) continue;
+    seen.add(v.createdAt);
     added.push({
       projectId,
       createdAt: v.createdAt,
@@ -70,7 +80,7 @@ export function mergeVersions(
   }
   return [...existing, ...added]
     .map((v) => ({ ...v, projectId }))
-    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
+    .sort(newestFirst)
     .slice(0, MAX_VERSIONS);
 }
 
@@ -83,9 +93,10 @@ export async function storeImportedVersions(
   if (incoming.length === 0) return;
   const existing = await store.list(projectId);
   const merged = mergeVersions(existing, incoming, projectId);
+  const had = new Set(existing.map((v) => v.createdAt));
+  // New versions first: a failure part-way leaves extra versions, never fewer.
+  for (const v of merged) if (!had.has(v.createdAt)) await store.put(v);
   const kept = new Set(merged.map((v) => v.createdAt));
   for (const old of existing)
     if (!kept.has(old.createdAt)) await store.remove(projectId, old.createdAt);
-  const had = new Set(existing.map((v) => v.createdAt));
-  for (const v of merged) if (!had.has(v.createdAt)) await store.put(v);
 }

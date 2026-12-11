@@ -46,4 +46,4 @@ you share a file with someone else.
 older versions are upgraded automatically. Import replaces the diagram on screen (with the same warning when the
 diagram has something worth keeping); the diagram it replaces is kept in Versions first, so you can
 restore it. When the file contains a version history, Import adds those versions to the ones you have
-(a version you already have is not added twice; the newest 10 are kept).
+(a version you already have is not added twice). Only the newest 10 versions overall are kept, so older versions of your own may drop off.
