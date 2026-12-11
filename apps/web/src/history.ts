@@ -16,10 +16,14 @@ export function record<R>(h: History<R>, previous: Project, routes?: R): History
   return { past: [...h.past, { project: previous, routes }].slice(-HISTORY_LIMIT), future: [] };
 }
 
-/** Revisions only go up, so a restored snapshot is stamped as the next revision. */
+/**
+ * Revisions only go up, so a restored snapshot is stamped as the next revision. Second opinions
+ * live outside undo: the restored design keeps the ones the current project has.
+ */
 const stamp = (snapshot: Project, current: Project): Project => ({
   ...snapshot,
   revision: current.revision + 1,
+  secondOpinions: current.secondOpinions,
 });
 
 export function undo<R>(

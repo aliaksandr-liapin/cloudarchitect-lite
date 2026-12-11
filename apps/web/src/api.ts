@@ -8,6 +8,8 @@ import type {
   ModelChoice,
   ModelOption,
   Provider,
+  ReviewRequest,
+  ReviewResponse,
 } from '@cloudarchitect/domain';
 
 /** Same origin by default (nginx and the Vite dev server proxy /api); set VITE_API_BASE for split hosting. */
@@ -16,6 +18,8 @@ const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '';
 /** Request bodies before schema defaults apply (zod input types, so the web package needs no direct zod dependency). */
 export type GenerateRequestInput = (typeof GenerateRequest)['_zod']['input'];
 export type ContinueRequestInput = (typeof ContinueRequest)['_zod']['input'];
+
+export type ReviewRequestInput = (typeof ReviewRequest)['_zod']['input'];
 
 export class ApiError extends Error {
   constructor(
@@ -87,6 +91,12 @@ export const api = {
     }),
   continueGenerate: (body: ContinueRequestInput, signal?: AbortSignal) =>
     request<GenerateResponse>('/api/ai/generate/continue', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      signal,
+    }),
+  review: (body: ReviewRequestInput, signal?: AbortSignal) =>
+    request<ReviewResponse>('/api/ai/review', {
       method: 'POST',
       body: JSON.stringify(body),
       signal,
