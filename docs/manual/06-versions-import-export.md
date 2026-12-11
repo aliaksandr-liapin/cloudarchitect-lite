@@ -14,10 +14,11 @@ checks and second-opinion advice, so restoring one brings the advice back. A lab
 the design options used and, when there is advice, how much of it you had worked through, for
 example "14:32 · 4 advice (2 done)". The newest 10 are kept.
 
-Generate asks first when the diagram has something worth keeping: advice from a second opinion,
-changes you made by hand to a generated diagram, or a diagram you drew yourself. The warning names
-what is kept, for example: "The current diagram, its 5 checks and 4 pieces of advice will be saved
-in Versions." Choose **Generate** to go on or **Cancel** to stop. An untouched generated diagram or
+Generate, Restore and Import JSON ask first when the diagram has something worth keeping: advice
+from a second opinion, changes you made by hand to a generated diagram, or a diagram you drew
+yourself. The warning says why it appears and names what is kept, for example: "You edited this
+diagram by hand. The current diagram, its 5 checks and 4 pieces of advice will be saved in
+Versions." Choose **Replace** to go on or **Cancel** to stop, and nothing changes. An untouched generated diagram or
 an empty canvas is replaced without asking.
 
 ![The warning before Generate replaces a diagram](images/replace-warning.png)
@@ -37,5 +38,6 @@ an empty canvas is replaced without asking.
 ## Import
 
 **Import JSON** (the arrow-into-a-tray button in the toolbar) opens a project exported earlier, from this or another computer. Projects from
-older versions are upgraded automatically. Import replaces the diagram on screen; the diagram it
-replaces is kept in Versions first, so you can restore it.
+older versions are upgraded automatically. Import replaces the diagram on screen (with the same warning when the
+diagram has something worth keeping); the diagram it replaces is kept in Versions first, so you can
+restore it.

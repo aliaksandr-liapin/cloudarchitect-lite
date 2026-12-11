@@ -79,9 +79,28 @@ export function replaceDecision(current: Project | undefined): ReplaceDecision {
 export function replaceWarning(p: Project): string {
   const c = p.findings.length;
   const a = adviceSummary(p).total;
-  const checks = `${c} ${c === 1 ? 'check' : 'checks'}`;
-  const advice = a > 0 ? ` and ${a} ${a === 1 ? 'piece of advice' : 'pieces of advice'}` : '';
-  return `The current diagram, its ${checks}${advice} will be saved in Versions.`;
+  const parts = [
+    c > 0 ? `${c} ${c === 1 ? 'check' : 'checks'}` : '',
+    a > 0 ? `${a} ${a === 1 ? 'piece of advice' : 'pieces of advice'}` : '',
+  ].filter(Boolean);
+  const kept =
+    parts.length === 2
+      ? `, its ${parts[0]} and ${parts[1]}`
+      : parts.length
+        ? ` and its ${parts[0]}`
+        : '';
+  return `The current diagram${kept} will be saved in Versions.`;
+}
+
+/** The dialog text: why it appears, then what is kept. */
+export function replaceMessage(p: Project): string {
+  const edited = p.generation && graphContentHash(p) !== p.generation.contentHash;
+  const reason = edited
+    ? 'You edited this diagram by hand.'
+    : !p.generation
+      ? 'This diagram was drawn by hand.'
+      : 'This diagram has a second opinion.';
+  return `${reason} ${replaceWarning(p)}`;
 }
 
 /** The dialogs the replace step needs; App implements them with its in-app confirmation. */
@@ -116,6 +135,15 @@ export async function keepCurrent(
   }
 }
 
+/** Asks before the current diagram is replaced when it has something worth keeping. False: cancelled. */
+export async function confirmReplace(
+  current: Project | undefined,
+  ui: ReplaceUi,
+): Promise<boolean> {
+  if (!current || replaceDecision(current) !== 'confirm') return true;
+  return ui.confirmEdits(replaceMessage(current));
+}
+
 /**
  * The replace step of Generate (spec §2.4), run before the request so a charged result is never
  * thrown away: confirm hand edits, then keep the current diagram. Undefined means "do not generate".
@@ -125,12 +153,7 @@ export async function prepareReplace(
   current: Project | undefined,
   ui: ReplaceUi,
 ): Promise<Kept | undefined> {
-  if (
-    current &&
-    replaceDecision(current) === 'confirm' &&
-    !(await ui.confirmEdits(replaceWarning(current)))
-  )
-    return undefined;
+  if (!(await confirmReplace(current, ui))) return undefined;
   return keepCurrent(store, current, ui);
 }
 

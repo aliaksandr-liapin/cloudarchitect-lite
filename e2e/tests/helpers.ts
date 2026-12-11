@@ -204,7 +204,7 @@ export async function generate(page: Page, prompt: string): Promise<void> {
   // A diagram with something to keep (the sample, a hand-drawn one, advice) asks first.
   const warning = page.getByRole('dialog').filter({ hasText: 'will be saved in Versions' });
   await expect(warning.or(questions).or(done)).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
-  if (await warning.isVisible()) await warning.getByRole('button', { name: 'Generate' }).click();
+  if (await warning.isVisible()) await warning.getByRole('button', { name: 'Replace' }).click();
   // The questions step appears only when the extraction found gaps.
   await expect(questions.or(done)).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
   if (await questions.isVisible()) {

@@ -6,7 +6,9 @@ import {
   MemoryVersionStore,
   prepareReplace,
   replaceDecision,
+  replaceMessage,
   replaceWarning,
+  confirmReplace,
   unavailableVersionStore,
   type ReplaceUi,
   saveVersion,
@@ -90,11 +92,59 @@ describe('replaceWarning', () => {
   });
   it('uses singulars and omits advice when there is none', () => {
     expect(replaceWarning(withChecks(sample, 1))).toBe(
-      'The current diagram, its 1 check will be saved in Versions.',
+      'The current diagram and its 1 check will be saved in Versions.',
     );
     expect(replaceWarning(withAdvice(withChecks(sample, 2), ['a1']))).toBe(
       'The current diagram, its 2 checks and 1 piece of advice will be saved in Versions.',
     );
+  });
+});
+
+describe('replaceWarning without checks', () => {
+  it('omits the checks part when there are none', () => {
+    expect(replaceWarning(withAdvice(withChecks(sample, 0)))).toBe(
+      'The current diagram and its 4 pieces of advice will be saved in Versions.',
+    );
+    expect(replaceWarning(withChecks(sample, 0))).toBe(
+      'The current diagram will be saved in Versions.',
+    );
+  });
+});
+
+describe('replaceMessage', () => {
+  it('names why it asks', () => {
+    const edited = {
+      ...generated(),
+      nodes: generated().nodes.map((n, i) => (i === 0 ? { ...n, label: 'x' } : n)),
+    };
+    expect(replaceMessage(edited)).toMatch(/^You edited this diagram by hand\. The current/);
+    expect(replaceMessage(sample)).toMatch(/^This diagram was drawn by hand\. The current/);
+    expect(replaceMessage(withAdvice(generated()))).toMatch(
+      /^This diagram has a second opinion\. The current/,
+    );
+  });
+});
+
+describe('confirmReplace', () => {
+  const ui = (answer: boolean) => {
+    const messages: string[] = [];
+    const u: ReplaceUi = {
+      confirmEdits: async (m) => (messages.push(m), answer),
+      storageFailed: async () => 'replace',
+      exportJson: () => undefined,
+    };
+    return { u, messages };
+  };
+  it('does not ask for an untouched generated diagram or no project', async () => {
+    const { u, messages } = ui(false);
+    expect(await confirmReplace(generated(), u)).toBe(true);
+    expect(await confirmReplace(undefined, u)).toBe(true);
+    expect(messages).toEqual([]);
+  });
+  it('asks with the message and returns the answer', async () => {
+    const { u, messages } = ui(false);
+    expect(await confirmReplace(withAdvice(generated()), u)).toBe(false);
+    expect(messages).toEqual([replaceMessage(withAdvice(generated()))]);
   });
 });
 

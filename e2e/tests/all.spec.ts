@@ -12,6 +12,7 @@ import { REVIEW_FIXTURES, type Provider } from '../fake-ai/fixtures.ts';
 import {
   canvas,
   closeWindows,
+  download,
   enqueue,
   expectedDesigns,
   expectNodes,
@@ -154,9 +155,9 @@ test('regenerate warns and keeps advice in Versions', async () => {
 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText(
-    /The current diagram, its \d+ checks? and 3 pieces of advice will be saved in Versions\./,
+    /^This diagram has a second opinion\. The current diagram.* 3 pieces of advice will be saved in Versions\./,
   );
-  await dialog.getByRole('button', { name: 'Generate' }).click();
+  await dialog.getByRole('button', { name: 'Replace' }).click();
 
   const questions = page.getByRole('region', { name: 'Clarify before drawing' });
   const done = page.getByRole('status').filter({ hasText: 'New diagram generated' });
@@ -175,6 +176,26 @@ test('regenerate warns and keeps advice in Versions', async () => {
   await openWindow(page, 'Second opinion');
   const opinion = page.getByRole('region', { name: 'Second opinion', exact: true });
   await expect(opinion.locator('.advice')).toHaveCount(3);
+  await expect(canvas(page).locator('.advice-mark').first()).toBeVisible();
+
+  // Import asks too: Cancel changes nothing, Replace keeps the current diagram as a version.
+  await closeWindows(page);
+  const exported = await download(page, 'JSON project');
+  const file = { name: 'export.json', mimeType: 'application/json', buffer: exported };
+  const warning = page.getByRole('dialog').filter({ hasText: 'will be saved in Versions' });
+  await page.locator('input[type="file"]').setInputFiles(file);
+  await expect(warning).toContainText('3 pieces of advice');
+  await warning.getByRole('button', { name: 'Cancel' }).click();
+  await expect(warning).toBeHidden();
+  const versionsBefore = await page
+    .getByRole('button', { name: /^Versions \(\d+\)$/ })
+    .textContent();
+  await page.locator('input[type="file"]').setInputFiles(file);
+  await warning.getByRole('button', { name: 'Replace' }).click();
+  await expect(warning).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Versions \(\d+\)$/ })).not.toHaveText(
+    versionsBefore!,
+  );
   await expect(canvas(page).locator('.advice-mark').first()).toBeVisible();
   await closeWindows(page);
 });

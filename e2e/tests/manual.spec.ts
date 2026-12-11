@@ -121,7 +121,7 @@ test('generate', async () => {
   const warning = page.getByRole('dialog').filter({ hasText: 'will be saved in Versions' });
   await expect(warning).toBeVisible();
   await shotOf('replace-warning', warning, 4);
-  await warning.getByRole('button', { name: 'Generate' }).click();
+  await warning.getByRole('button', { name: 'Replace' }).click();
   await expect(questions.or(done)).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
   if (await questions.isVisible()) {
     await shot('generate-questions');

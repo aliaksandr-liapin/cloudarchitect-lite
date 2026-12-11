@@ -100,6 +100,7 @@ import { canExport, exportImage, type ImageFormat } from './exportImage';
 import { bootProject, downloadJson, loadProject, readJsonFile, saveProject } from './storage';
 import {
   idbVersionStore,
+  confirmReplace,
   keepCurrent,
   prepareReplace,
   unavailableVersionStore,
@@ -158,7 +159,7 @@ const replaceDialog = (message: string): DialogSpec => ({
   message,
   actions: [
     { label: 'Cancel', value: 'cancel' },
-    { label: 'Generate', value: 'replace', primary: true },
+    { label: 'Replace', value: 'replace', primary: true },
   ],
 });
 const STORAGE_DIALOG: DialogSpec = {
@@ -460,6 +461,7 @@ export function App() {
     exclusive(async () => {
       const current = projectRef.current;
       setToast(undefined);
+      if (!(await confirmReplace(current, replaceUi))) return;
       const kept = await keepCurrent(versionStore(), current, replaceUi);
       if (!kept) return;
       if (kept.saved && current) await refreshVersions(current.projectId);
@@ -1469,6 +1471,7 @@ export function App() {
                   (p) =>
                     exclusive(async () => {
                       const current = projectRef.current;
+                      if (!(await confirmReplace(current, replaceUi))) return;
                       const kept = await keepCurrent(versionStore(), current, replaceUi);
                       if (!kept) return;
                       if (kept.saved && current) await refreshVersions(current.projectId);
