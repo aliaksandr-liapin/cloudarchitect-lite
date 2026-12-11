@@ -1,7 +1,7 @@
 import { awsCatalog, samples } from '@cloudarchitect/catalog';
 import { migrateProject, validateProject } from '@cloudarchitect/domain';
 import { describe, expect, it } from 'vitest';
-import { demoBootSelection, INSTALL_URL } from './demo';
+import { demoBootSelection, INSTALL_URL, shownWindows } from './demo';
 
 describe('demoBootSelection', () => {
   const project = migrateProject(samples.myblog);
@@ -25,5 +25,12 @@ describe('demoBootSelection', () => {
 describe('INSTALL_URL', () => {
   it('points at the install section', () => {
     expect(INSTALL_URL).toBe('https://github.com/aliaksandr-liapin/cloudarchitect-lite#install');
+  });
+});
+
+describe('shownWindows', () => {
+  it('leaves the Second opinion window out of the demo only', () => {
+    expect(shownWindows(['findings', 'opinion'], true)).toEqual(['findings']);
+    expect(shownWindows(['findings', 'opinion'], false)).toEqual(['findings', 'opinion']);
   });
 });

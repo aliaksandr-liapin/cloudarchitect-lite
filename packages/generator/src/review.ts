@@ -79,7 +79,13 @@ const resolvedAdviceIds = idList('Ids of earlier open advice that the diagram no
  * The structured-output schema. A flat object with a `kind` discriminator rather than a union, so
  * OpenAI strict mode and Gemini accept it; in `advice-only` mode the model cannot ask.
  */
-export function reviewSchema(mode: ReviewMode) {
+export function reviewSchema(mode: ReviewMode, mustAsk = false) {
+  if (mustAsk) {
+    return z.object({
+      kind: z.enum(['questions']),
+      questions: z.array(RawQuestionSchema).describe(`1 to ${MAX_REVIEW_QUESTIONS} questions`),
+    });
+  }
   if (mode === 'advice-only') {
     return z.object({
       kind: z.enum(['advice']),
@@ -212,7 +218,7 @@ function reviewMessage(project: Project, pool: EvidencePool, skipped: ReviewTopi
   });
 }
 
-function systemPrompt(mode: ReviewMode): string {
+function systemPrompt(mode: ReviewMode, mustAsk: boolean): string {
   const common = [
     'You are a senior AWS architect giving a second opinion on one application design.',
     'The user message is JSON: the diagram (containers, nodes with their service, label and settings, connectors), the requirements, the checks (results of fixed rules already shown to the user), earlier advice with its status, an evidence pool, and skippedTopics (questions the user chose not to answer).',
@@ -234,8 +240,13 @@ function systemPrompt(mode: ReviewMode): string {
     '',
     'Earlier advice: put in resolvedAdviceIds the ids of earlier advice with status open that the current diagram or requirements now address. Leave out anything else.',
   ];
-  const modeRules =
-    mode === 'ask-allowed'
+  const modeRules = mustAsk
+    ? [
+        '',
+        'This project has no stated requirements, so there is not enough information to advise yet. You must ask questions first.',
+        `Set kind to "questions", ask 1 to ${MAX_REVIEW_QUESTIONS}, one per topic, never about a skipped topic, each with 2 to 4 short concrete answers as suggestions. Return no advice.`,
+      ]
+    : mode === 'ask-allowed'
       ? [
           '',
           'You may ask questions first. Ask only when a missing fact would change your advice, never to confirm what the diagram or requirements already show and never about a skipped topic.',
@@ -247,6 +258,9 @@ function systemPrompt(mode: ReviewMode): string {
         ];
   return [...common, ...modeRules].join('\n');
 }
+
+/** Output budget for one review call; reasoning models spend much of it before answering. */
+const MAX_TOKENS = 32000;
 
 export interface ReviewInput {
   project: Project;
@@ -272,19 +286,21 @@ export async function review(
 ): Promise<ReviewResult> {
   const { project, mode, skipped } = input;
   const pool = evidencePool(project, input.catalog);
+  // Enough information first: a project with no requirements always gets questions.
+  const mustAsk = mode === 'ask-allowed' && project.requirements.length === 0;
   const res = await llm({
     model,
-    system: systemPrompt(mode),
-    maxTokens: 8000,
+    system: systemPrompt(mode, mustAsk),
+    maxTokens: MAX_TOKENS,
     effort: 'medium',
-    format: jsonOutputFormat(reviewSchema(mode)),
+    format: jsonOutputFormat(reviewSchema(mode, mustAsk)),
     messages: [{ role: 'user', content: reviewMessage(project, pool, skipped) }],
     signal: input.signal,
   });
   const usage: CallUsage[] = [callUsage(model, res.usage)];
   const data = parseOutput(res.text, LooseReview, usage);
 
-  if (mode === 'ask-allowed' && data.kind === 'questions') {
+  if (mustAsk || (mode === 'ask-allowed' && data.kind === 'questions')) {
     const seen = new Set<string>();
     const questions: ReviewQuestion[] = [];
     for (const q of data.questions) {

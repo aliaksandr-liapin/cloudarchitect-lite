@@ -287,6 +287,30 @@ describe('fake AI server', () => {
     ]);
   });
 
+  it('serves an enqueued response before replay', async () => {
+    await start();
+    expect(
+      (await post('/enqueue', { provider: 'anthropic', response: response('anthropic', 'q1') }))
+        .status,
+    ).toBe(200);
+    expect(
+      (await post('/enqueue', { provider: 'anthropic', response: response('anthropic', 'q2') }))
+        .status,
+    ).toBe(200);
+    expect(await ask('anthropic')).toBe('q1');
+    expect(await ask('anthropic')).toBe('q2');
+    // The queue does not move the replay cursor.
+    expect(await ask('anthropic')).toBe('a1');
+    expect(await ask('openai')).toBe('o1');
+
+    await post('/enqueue', { provider: 'openai', response: response('openai', 'q3') });
+    await post('/reset');
+    expect(await ask('openai')).toBe('o1');
+
+    expect((await post('/enqueue', { provider: 'nope', response: {} })).status).toBe(400);
+    expect((await post('/enqueue', { provider: 'openai' })).status).toBe(400);
+  });
+
   it('control port is a separate listener', async () => {
     await start();
     expect((await fetch(`${base}/reset`, { method: 'POST' })).status).toBe(404);

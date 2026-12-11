@@ -8,12 +8,14 @@ import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { awsCatalog } from '@cloudarchitect/catalog';
 import type { Project } from '@cloudarchitect/domain';
+import { REVIEW_FIXTURES } from '../fake-ai/fixtures.ts';
 import { FAKE_KEYS, ROOT, startStack, type Stack } from '../src/stack.ts';
 import { PROMPTS } from '../src/prompts.ts';
 import {
   canvas,
   clickEdge,
   closeWindows,
+  enqueue,
   enterKey,
   expectedDesigns,
   expectNodes,
@@ -35,10 +37,25 @@ async function fit(): Promise<void> {
   await page.getByRole('button', { name: 'Fit View' }).click();
   await page.waitForTimeout(500);
 }
+/**
+ * No focus ring in a screenshot: drop the keyboard focus (a field being typed in keeps it) and
+ * move the pointer off the controls.
+ */
+async function unfocus(): Promise<void> {
+  // A string, so the e2e tsconfig needs no DOM types.
+  await page.evaluate(
+    "document.activeElement instanceof HTMLButtonElement || document.activeElement instanceof HTMLAnchorElement || document.activeElement?.tagName === 'SUMMARY' ? document.activeElement.blur() : undefined",
+  );
+  await page.mouse.move(VIEWPORT.width - 1, VIEWPORT.height - 1);
+}
 /** The whole window. */
-const shot = (name: string) => page.screenshot({ path: join(OUT, `${name}.png`) });
+async function shot(name: string): Promise<void> {
+  await unfocus();
+  await page.screenshot({ path: join(OUT, `${name}.png`) });
+}
 /** One element, with a margin of `pad` px around it. */
 async function shotOf(name: string, el: Locator, pad = 12): Promise<void> {
+  await unfocus();
   const box = (await el.boundingBox())!;
   await page.screenshot({
     path: join(OUT, `${name}.png`),
@@ -112,7 +129,7 @@ test('generate', async () => {
   await shot('editor-design');
 });
 
-test('findings', async () => {
+test('checks', async () => {
   // An unconnected queue added by hand gets a marker (VR-026, and VR-013 with no requirement).
   await canvas(page)
     .locator('.react-flow__pane')
@@ -132,13 +149,65 @@ test('findings', async () => {
     await page.waitForTimeout(150);
   }
   await page.waitForTimeout(400);
-  await shotOf('finding-marker', marked, 24);
+  await shotOf('check-marker', marked, 24);
   await fit();
-  await openWindow(page, 'Findings');
+  await openWindow(page, 'Checks');
   await fit();
-  await shot('findings-window');
-  await shotOf('findings-list', page.getByRole('region', { name: 'Findings', exact: true }), 4);
+  await shot('checks-window');
+  await shotOf('checks-list', page.getByRole('region', { name: 'Checks', exact: true }), 4);
   await closeWindows(page);
+});
+
+test('second opinion', async () => {
+  const replies = REVIEW_FIXTURES().anthropic;
+  await enqueue(stack.control, 'anthropic', replies.questions);
+  await enqueue(stack.control, 'anthropic', replies.advice);
+  await page.getByRole('banner').getByRole('button', { name: 'Get a second opinion' }).click();
+  const questions = page.getByRole('region', { name: 'Second opinion questions' });
+  await expect(questions).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
+  await questions.getByRole('button', { name: 'Under 100' }).click();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(300); // the chips' colour transition
+  await shotOf('opinion-questions', questions, 8);
+  await questions.getByRole('button', { name: 'Continue' }).click();
+
+  const opinion = page.getByRole('region', { name: 'Second opinion', exact: true });
+  await expect(opinion.locator('.advice')).toHaveCount(3, { timeout: GENERATION_TIMEOUT_MS });
+  await fit();
+  await shot('opinion-window');
+  await shotOf('opinion-item', opinion.locator('.advice').first(), 6);
+
+  // Dismissing asks for a reason (optional).
+  const waf = opinion.locator('.advice').filter({ hasText: 'WAF protects only a REST API stage' });
+  await waf.scrollIntoViewIfNeeded();
+  await waf.getByRole('button', { name: 'Dismiss' }).click();
+  await waf.getByRole('textbox', { name: /^Why dismiss/ }).fill('We already use a REST API');
+  await waf.locator('.advice-dismiss').scrollIntoViewIfNeeded();
+  await shotOf('opinion-dismiss', waf.locator('.advice-dismiss'), 8);
+  await waf.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(waf.getByRole('button', { name: 'Reopen' })).toBeVisible();
+  await closeWindows(page);
+
+  // The marker of a component with advice, and its Details.
+  const marked = canvas(page).locator('.react-flow__node:has(.advice-mark)').first();
+  await expect(marked).toBeVisible();
+  await marked.click();
+  const details = page.getByRole('region', { name: 'Details' });
+  await expect(details.getByText('Advice', { exact: true }).first()).toBeVisible();
+  await details.locator('.about').scrollIntoViewIfNeeded();
+  await shotOf('details-advice', details.locator('.about'), 8);
+  const box = (await marked.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.wheel(0, -200);
+    await page.waitForTimeout(150);
+  }
+  await page.waitForTimeout(400);
+  await shotOf('advice-marker', marked, 24);
+  await canvas(page)
+    .locator('.react-flow__pane')
+    .click({ position: { x: 5, y: 5 } });
+  await fit();
 });
 
 test('edit by hand', async () => {

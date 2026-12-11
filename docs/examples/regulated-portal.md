@@ -47,7 +47,7 @@ Added by the AI, marked as inferred for you to review (10):
 
 ## Findings
 
-2 from the 26 rules ([what they check](../manual/05-findings.md#the-rules)):
+2 from the 26 rules ([what they check](../manual/05-checks.md#the-rules)):
 
 - **warning** VR-003: Application Load Balancer is reachable from the internet without a stated authentication mechanism. Add a Cognito, IAM or Lambda authorizer (or Cognito/OIDC authentication on the ALB).
 - **info** VR-015: Amazon ECR is not in the verified catalog. Replace it with a catalog service or keep it as an explicitly unverified component.

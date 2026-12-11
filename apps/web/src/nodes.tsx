@@ -9,6 +9,7 @@ import {
 import { useEffect } from 'react';
 import { MIN_CONTAINER_SIZE, MIN_NODE_SIZE } from './layout';
 import { markScale, type Mark } from './findingMarks';
+import type { AdviceMark } from './adviceMarks';
 import type { ContainerNodeData, ServiceNodeData } from './layout';
 
 export type ResizeRect = { x: number; y: number; width: number; height: number };
@@ -25,6 +26,9 @@ export type EditableData = {
   /** This component's findings, if any; the marker opens them in the Findings window. */
   mark?: Mark;
   onMark?: (id: string) => void;
+  /** This component's open second-opinion advice, if any; the marker opens the Second opinion window. */
+  advice?: AdviceMark;
+  onAdvice?: (id: string) => void;
 };
 
 /**
@@ -60,6 +64,29 @@ export function FindingMark({ mark, onClick }: { mark: Mark; onClick?: () => voi
 }
 
 /**
+ * A top-left speech-bubble marker for a component's open advice, with the count. Its shape and
+ * colour differ from the check markers on purpose: advice is AI opinion, not a rule result.
+ */
+export function AdviceMarker({ mark, onClick }: { mark: AdviceMark; onClick?: () => void }) {
+  const what = `${mark.count} piece${mark.count === 1 ? '' : 's'} of advice`;
+  const label = mark.outdated ? `${what}, some outdated` : what;
+  return (
+    <button
+      type="button"
+      className={`advice-mark nodrag nopan${mark.outdated ? ' is-outdated' : ''}`}
+      title={`Second opinion: ${label}`}
+      aria-label={`Second opinion: ${label}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick?.();
+      }}
+    >
+      {mark.count}
+    </button>
+  );
+}
+
+/**
  * Service node. Shows the official icon (unaltered, on a neutral tile) when `iconUrl` is set; nodes
  * without one (unresolved, external, or icons not downloaded) show a generic tile that is visibly
  * marked as generic — never a look-alike of an official icon.
@@ -67,6 +94,7 @@ export function FindingMark({ mark, onClick }: { mark: Mark; onClick?: () => voi
 export function ServiceNode({ id, data, selected }: NodeProps) {
   const { node, displayName, variant, resizable, onResized, iconUrl, mark, onMark } =
     data as ServiceNodeData & EditableData;
+  const { advice, onAdvice } = data as EditableData;
   const unresolved = variant === 'unresolved';
   const service = unresolved ? `${displayName} · not in verified catalog` : displayName;
   return (
@@ -97,13 +125,24 @@ export function ServiceNode({ id, data, selected }: NodeProps) {
       </div>
       <Handle type="source" position={Position.Right} />
       {mark && <FindingMark mark={mark} onClick={() => onMark?.(id)} />}
+      {advice && <AdviceMarker mark={advice} onClick={() => onAdvice?.(id)} />}
     </div>
   );
 }
 
 export function ContainerNode({ id, data, selected }: NodeProps) {
-  const { container, resizable, onResized, minSize, fits, iconUrl, mark, onMark } =
-    data as ContainerNodeData & EditableData;
+  const {
+    container,
+    resizable,
+    onResized,
+    minSize,
+    fits,
+    iconUrl,
+    mark,
+    onMark,
+    advice,
+    onAdvice,
+  } = data as ContainerNodeData & EditableData;
   const subnet = container.properties?.subnetType;
   return (
     <div
@@ -122,6 +161,7 @@ export function ContainerNode({ id, data, selected }: NodeProps) {
         <span className="ctr-kind">{subnet ? `${subnet} subnet` : container.kind}</span>
       </div>
       {mark && <FindingMark mark={mark} onClick={() => onMark?.(id)} />}
+      {advice && <AdviceMarker mark={advice} onClick={() => onAdvice?.(id)} />}
     </div>
   );
 }

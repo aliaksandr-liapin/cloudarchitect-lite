@@ -35,3 +35,14 @@ export function loadFixtures(path: string | URL = DEFAULT_FIXTURES): FixtureSet 
   }
   return set;
 }
+
+/** Hand-written replies for the second-opinion test, enqueued through the control API. */
+export interface ReviewFixtures {
+  description: string;
+  anthropic: { questions: RecordedResponse; advice: RecordedResponse };
+}
+
+export const REVIEW_FIXTURES = (): ReviewFixtures =>
+  JSON.parse(
+    readFileSync(new URL('../fixtures/review.json', import.meta.url), 'utf8'),
+  ) as ReviewFixtures;

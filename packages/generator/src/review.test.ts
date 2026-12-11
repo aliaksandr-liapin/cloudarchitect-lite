@@ -342,7 +342,7 @@ describe('review', () => {
     await review(llm, { ...input, mode: 'advice-only' }, MODEL);
     const req = llm.requests[0]!;
     expect(req.effort).toBe('medium');
-    expect(req.maxTokens).toBe(8000);
+    expect(req.maxTokens).toBe(32000);
     const body = JSON.parse(req.messages[0]!.content);
     expect(Object.keys(body).sort()).toEqual(
       ['checks', 'diagram', 'earlierAdvice', 'evidence', 'requirements', 'skippedTopics'].sort(),
@@ -384,7 +384,80 @@ describe('review', () => {
   });
 });
 
+describe('review call settings and zero requirements', () => {
+  const advice = { kind: 'advice', questions: [], advice: [], resolvedAdviceIds: [] };
+  const q = {
+    kind: 'questions',
+    questions: [{ topic: 'traffic-pattern', text: 'How busy?', suggestions: ['Low', 'High'] }],
+    advice: [],
+    resolvedAdviceIds: [],
+  };
+  const noReqs: Project = { ...project, requirements: [] };
+  const kinds = (r: LlmRequest) =>
+    (
+      (r.format as { schema: JsonSchema }).schema.properties as {
+        kind: { enum: string[] };
+      }
+    ).kind.enum;
+
+  it('sends a questions-only schema when ask-allowed and no requirements', async () => {
+    const llm = fakeLlm(q);
+    const r = await review(llm, { ...input, project: noReqs }, MODEL);
+    expect(kinds(llm.requests[0]!)).toEqual(['questions']);
+    expect(llm.requests[0]!.system).toContain('no stated requirements');
+    expect(r.kind).toBe('questions');
+  });
+
+  it('throws schema_invalid when every question fails validation without requirements', async () => {
+    const bad = { ...q, questions: [{ topic: 'nonsense', text: 'x', suggestions: [] }] };
+    await expect(review(fakeLlm(bad), { ...input, project: noReqs }, MODEL)).rejects.toMatchObject({
+      code: 'schema_invalid',
+    });
+  });
+
+  it('ends in schema_invalid when the model answers advice with no requirements', async () => {
+    await expect(
+      review(fakeLlm(advice), { ...input, project: noReqs }, MODEL),
+    ).rejects.toMatchObject({ code: 'schema_invalid' });
+  });
+
+  it('keeps both kinds allowed with one requirement', async () => {
+    const llm = fakeLlm(advice);
+    const r = await review(llm, input, MODEL);
+    expect(kinds(llm.requests[0]!)).toEqual(['questions', 'advice']);
+    expect(llm.requests[0]!.system).not.toContain('no stated requirements');
+    expect(r.kind).toBe('advice');
+  });
+
+  it('leaves advice-only unchanged with no requirements', async () => {
+    const llm = fakeLlm(advice);
+    const r = await review(llm, { ...input, mode: 'advice-only', project: noReqs }, MODEL);
+    expect(kinds(llm.requests[0]!)).toEqual(['advice']);
+    expect(r.kind).toBe('advice');
+  });
+});
+
 describe('reviewSchema', () => {
+  it('uses no array, string or number limits (Anthropic structured output)', () => {
+    const banned = ['minItems', 'maxItems', 'minLength', 'maxLength', 'minimum', 'maximum'];
+    const walk = (node: unknown, found: string[]): string[] => {
+      if (Array.isArray(node)) node.forEach((n) => walk(n, found));
+      else if (node && typeof node === 'object') {
+        for (const [k, v] of Object.entries(node)) {
+          if (banned.includes(k)) found.push(k);
+          walk(v, found);
+        }
+      }
+      return found;
+    };
+    for (const mode of ['ask-allowed', 'advice-only'] as const) {
+      for (const mustAsk of [false, true]) {
+        const json = jsonOutputFormat(reviewSchema(mode, mustAsk)).schema;
+        expect(walk(json, [])).toEqual([]);
+      }
+    }
+  });
+
   it('produces schemas OpenAI strict mode and Gemini accept', () => {
     for (const mode of ['ask-allowed', 'advice-only'] as const) {
       const json = jsonOutputFormat(reviewSchema(mode)).schema as JsonSchema;
@@ -395,6 +468,15 @@ describe('reviewSchema', () => {
       expect(() => geminiSchema(json)).not.toThrow();
       expect(JSON.stringify(geminiSchema(json))).not.toMatch(/\$ref|\$defs/);
     }
+  });
+
+  it('produces a questions-only schema OpenAI strict mode and Gemini accept', () => {
+    const json = jsonOutputFormat(reviewSchema('ask-allowed', true)).schema as JsonSchema;
+    const strict = strictSchema(json);
+    expect(strict.required).toEqual(Object.keys(strict.properties as object));
+    expect(Object.keys(strict.properties as object)).toEqual(['kind', 'questions']);
+    expect(() => geminiSchema(json)).not.toThrow();
+    expect(JSON.stringify(geminiSchema(json))).not.toMatch(/\$ref|\$defs/);
   });
 
   it('fixes kind to advice in advice-only mode', () => {

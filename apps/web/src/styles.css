@@ -15,6 +15,7 @@
   --danger: #c4320a;
   --add: #1a7f37;
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --advice: #7c3aed;
   color-scheme: light;
   font-family:
     system-ui,
@@ -42,6 +43,7 @@
   --danger: #ff8a80;
   --add: #56d364;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --advice: #b794f6;
   color-scheme: dark;
 }
 * {
@@ -71,6 +73,27 @@ body {
   display: flex;
   gap: 8px;
   align-items: center;
+}
+/*
+ * Buttons keep their label on one line. When the window is too narrow for one row, the right-hand
+ * group moves to a second row (still on the right) instead of hiding the project name.
+ */
+.bar {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.bar button,
+.bar > strong {
+  white-space: nowrap;
+}
+.bar > .project-name {
+  max-width: 16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar-actions {
+  margin-left: auto;
 }
 button {
   font: inherit;
@@ -835,7 +858,135 @@ button.mark-info:hover {
 button.mark:not(:disabled):hover {
   filter: brightness(1.1);
 }
-.findings li.is-focus {
+/*
+ * Second-opinion markers: a speech bubble on the top-left corner, in their own colour, so AI advice
+ * never looks like a check. Dashed when some of the advice is outdated.
+ */
+.advice-mark {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  z-index: 2;
+  min-width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0 5px;
+  border-radius: 10px 10px 10px 2px;
+  border: 1.5px solid var(--panel);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+  scale: var(--mark-scale, 1);
+}
+button.advice-mark,
+button.advice-mark:hover {
+  background: var(--advice);
+}
+button.advice-mark.is-outdated,
+button.advice-mark.is-outdated:hover {
+  background: var(--panel);
+  color: var(--advice);
+  border: 1.5px dashed var(--advice);
+}
+button.advice-mark:not(:disabled):hover {
+  filter: brightness(1.1);
+}
+.badge.kind-advice,
+.badge.advice-area {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--advice) 16%, var(--panel));
+  color: var(--advice);
+}
+.badge.kind-check {
+  padding: 0 4px;
+  border-radius: 3px;
+  border: 1px solid currentColor;
+}
+.badge.advice-state {
+  color: var(--muted);
+}
+.badge.advice-state.is-outdated {
+  color: var(--warning);
+}
+.about {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.opinion {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.opinion > .primary {
+  justify-self: start;
+}
+.opinion-record h3 {
+  margin: 8px 0 4px;
+  font-weight: 600;
+}
+.advice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.advice {
+  border-left: 3px solid var(--advice);
+  padding: 2px 0 2px 8px;
+}
+.advice.is-done,
+.advice.is-dismissed {
+  opacity: 0.7;
+}
+.advice.is-outdated {
+  border-left-style: dashed;
+}
+.advice-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.advice-title {
+  font-weight: 600;
+  text-align: left;
+}
+.advice-body {
+  margin: 4px 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 8px;
+}
+.advice-body dt {
+  color: var(--muted);
+}
+.advice-body dd {
+  margin: 0;
+}
+.advice-dismiss {
+  display: grid;
+  gap: 6px;
+}
+.advice-dismiss textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+.basis {
+  margin: 0;
+  padding-left: 16px;
+  overflow-wrap: anywhere;
+}
+.findings li.is-focus,
+.advice-list li.is-focus {
   margin: -4px -6px;
   padding: 4px 6px;
   border-radius: 6px;

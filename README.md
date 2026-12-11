@@ -11,7 +11,7 @@
 
 _Replay of a real recorded generation with Claude Haiku, shortened: a real generation takes about 50 seconds._
 
-**[Try the demo](https://aliaksandr-liapin.github.io/cloudarchitect-lite/)** (a clickable editor in your browser, no install) · **[Install](#install)** (one command, needs Docker) · **[User manual](docs/manual/README.md)** (illustrated, every feature) · **[Examples](docs/examples/README.md)** (four generated designs, with their findings)
+**[Try the demo](https://aliaksandr-liapin.github.io/cloudarchitect-lite/)** (a clickable editor in your browser, no install) · **[Install](#install)** (one command, needs Docker) · **[User manual](docs/manual/README.md)** (illustrated, every feature) · **[Examples](docs/examples/README.md)** (four generated designs, with their checks)
 
 ## Install
 
@@ -41,8 +41,9 @@ Details, upgrading and troubleshooting: [installation guide](docs/operations/ins
 
 1. **Describe** your application in plain language. The AI asks up to three clarifying questions.
 2. **Generate** a design built only from a curated catalog of 38 AWS services, placed in containers (cloud, region, VPC, availability zone, subnet). A service the catalog does not know is flagged as unresolved instead of invented.
-3. **Validate**: 26 deterministic rules (VR-001 to VR-026, not the AI) check the design and report findings, for example a queue consumer without a dead-letter queue or a single-AZ load balancer.
-4. **Edit and export** on the canvas, then export JSON, PNG or SVG.
+3. **Check**: 26 deterministic rules (VR-001 to VR-026, not the AI) check the design after every edit, for example a queue consumer without a dead-letter queue or a single-AZ load balancer. These are the **Checks**.
+4. **Get a second opinion** (optional): the AI reads the diagram, its requirements and verified AWS facts and gives advice that only makes sense for this app, for example a database oversized for 2,000 visitors a day. It asks first when it lacks the facts, and shows what each piece of advice is based on.
+5. **Edit and export** on the canvas, then export JSON, PNG or SVG.
 
 ## Claude vs GPT vs Gemini
 
@@ -60,20 +61,21 @@ Small samples (9 to 12 reviewed designs per model), AI reviewers, prices checked
 ## What works today
 
 - Plain-English description, clarifying questions and design-priority toggles (serverless-first, backups, disaster recovery, high availability, cost-optimized, security hardening).
-- AWS diagrams with official icons, containers and 26 validation rules with findings.
-- Editor: drag, resize, auto layout, light and dark theme, and versions that keep earlier diagrams. Since 0.4: add, connect and delete by hand, component settings, undo and redo, finding markers on components, and Add, Findings, Versions and AI model as windows you open only when you need them.
+- AWS diagrams with official icons, containers and 26 validation rules, shown as Checks.
+- Editor: drag, resize, auto layout, light and dark theme, and versions that keep earlier diagrams. Since 0.4: add, connect and delete by hand, component settings, undo and redo, check markers on components, and Add, Checks, Versions and AI model as windows you open only when you need them.
+- Since 0.5: **Second opinion**, AI advice specific to your app for any diagram, generated or drawn by hand. Each piece of advice names what it noticed, why it matters here, what to do, and the requirement or verified AWS fact it rests on; mark it done or dismiss it with a reason. See [Checks vs second opinion](docs/manual/07-second-opinion.md#checks-vs-second-opinion).
 - Import and export JSON; export PNG and SVG.
 - Self-hosted with Docker on your own Anthropic, OpenAI or Gemini key (one is enough), with daily and monthly spending limits that count all providers together.
 - Choice of four measured models from three providers: Claude Haiku 5.5, Claude Sonnet 5.5, GPT-6.1 Sol and Gemini 4 Argon. Scores, cost and wait are in the [benchmark table](#claude-vs-gpt-vs-gemini); method and caveats: [benchmark report](docs/product/phase3-provider-benchmark.md).
 
 ## What's next
 
-0.3 added OpenAI and Gemini next to Claude and the public benchmark above. 0.4 (planned for 8 December 2026) adds editing by hand: add, connect and configure components, undo and redo, finding markers on the canvas, and an illustrated [user manual](docs/manual/README.md). 0.5 adds Review (an AI critique of any diagram) and Mermaid export. See the [roadmap](docs/product/roadmap.md#2-public-release-roadmap-from-2026-10-26).
+0.3 added OpenAI and Gemini next to Claude and the public benchmark above. 0.4 (planned for 8 December 2026) adds editing by hand: add, connect and configure components, undo and redo, check markers on the canvas, and an illustrated [user manual](docs/manual/README.md). 0.5 adds the second opinion (app-specific AI advice on any diagram) and Mermaid export. See the [roadmap](docs/product/roadmap.md#2-public-release-roadmap-from-2026-10-26).
 
 ## Documentation
 
 - **[User manual](docs/manual/README.md)**: everything the app can do, step by step, with screenshots
-- **[Example designs](docs/examples/README.md)**: four designs generated from plain-English descriptions, with the questions asked, the requirements and the findings
+- **[Example designs](docs/examples/README.md)**: four designs generated from plain-English descriptions, with the questions asked, the requirements and the checks
 - Product: [overview](docs/product/README.md) · [PRD](docs/product/prd.md) · [technical architecture](docs/product/technical-architecture.md) · [catalog](docs/product/cloud-provider-catalog.md) · [roadmap](docs/product/roadmap.md)
 - Decisions: [docs/adr](docs/adr/)
 - Security: [SECURITY.md](SECURITY.md) · [threat model](docs/security/threat-model.md)

@@ -4,15 +4,17 @@
  * "re-record" message instead of the browser test failing later with "Generation failed".
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { awsCatalog } from '@cloudarchitect/catalog';
 import { Project } from '@cloudarchitect/domain';
 import {
   anthropicClient,
   GenerationError,
   googleClient,
   openaiClient,
+  review,
 } from '@cloudarchitect/generator';
 import type { LlmClient } from '@cloudarchitect/generator';
-import { loadFixtures, PROVIDERS } from '../fake-ai/fixtures.ts';
+import { loadFixtures, PROVIDERS, REVIEW_FIXTURES } from '../fake-ai/fixtures.ts';
 import type { Provider } from '../fake-ai/fixtures.ts';
 import { startFakeAi, type FakeAi } from '../fake-ai/server.ts';
 import { design, PROMPTS } from './prompts.ts';
@@ -80,4 +82,59 @@ describe('recorded fixtures', () => {
     const ids = (x: Project) => new Set(x.nodes.map((n) => n.id));
     expect(ids(a!)).not.toEqual(ids(b!));
   });
+});
+
+describe('second-opinion replies (fixtures/review.json)', () => {
+  const enqueue = (response: unknown) =>
+    fetch(`${control}/enqueue`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ provider: 'anthropic', response }),
+    });
+
+  it.each([0, 1])(
+    'ask two questions, then give three pieces of advice on each Anthropic design (%i)',
+    async (i) => {
+      const project = (await replay('anthropic'))[i]!;
+      const replies = REVIEW_FIXTURES().anthropic;
+      await enqueue(replies.questions);
+      await enqueue(replies.advice);
+      const llm = anthropicClient('fake-key');
+      const asked = await review(
+        llm,
+        { project, mode: 'ask-allowed', skipped: [], catalog: awsCatalog },
+        'claude-haiku-5-5',
+      );
+      expect(asked.kind).toBe('questions');
+      // The e2e test answers the traffic question; the answer is the basis of the cost advice.
+      const answered: Project = {
+        ...project,
+        requirements: [
+          ...project.requirements,
+          {
+            id: 'C-traffic-pattern',
+            text: 'How many bookings a day do you expect? Under 100',
+            type: 'functional',
+            status: 'confirmed',
+            provenance: 'clarification',
+          },
+        ],
+      };
+      const advised = await review(
+        llm,
+        {
+          project: answered,
+          mode: 'advice-only',
+          skipped: ['cost-sensitivity'],
+          catalog: awsCatalog,
+        },
+        'claude-haiku-5-5',
+      );
+      expect(advised.kind === 'advice' && advised.advice.map((a) => a.area)).toEqual([
+        'cost',
+        'reliability',
+        'security',
+      ]);
+    },
+  );
 });

@@ -1,4 +1,9 @@
-import { applyPatch, Project, PROJECT_SCHEMA_VERSION } from '@cloudarchitect/domain';
+import {
+  applyPatch,
+  Project,
+  PROJECT_SCHEMA_VERSION,
+  type SecondOpinion,
+} from '@cloudarchitect/domain';
 import { describe, expect, it } from 'vitest';
 import { EMPTY_HISTORY, HISTORY_LIMIT, record, redo, undo } from './history';
 
@@ -65,5 +70,30 @@ describe('history', () => {
     expect(u.routes).toBe(routesA);
     const r = redo(u.history, u.project, routesA)!;
     expect(r.routes).toBe(routesB);
+  });
+
+  describe('second opinions', () => {
+    const opinion: SecondOpinion = {
+      id: 'o1',
+      createdAt: '2026-12-01T10:00:00.000Z',
+      model: 'sonnet',
+      contentHash: 'h',
+      questionsAsked: [],
+      advice: [],
+    };
+    const withAdvice: Project = { ...b, secondOpinions: [opinion] };
+
+    it('keeps the current second opinions when undoing', () => {
+      const r = undo(record(EMPTY_HISTORY, a), withAdvice)!;
+      expect(r.project.secondOpinions).toEqual(withAdvice.secondOpinions);
+      expect(r.project.nodes).toEqual(a.nodes);
+    });
+
+    it('keeps the current second opinions when redoing', () => {
+      const u = undo(record(EMPTY_HISTORY, a), b)!;
+      const r = redo(u.history, { ...u.project, secondOpinions: [opinion] })!;
+      expect(r.project.secondOpinions).toEqual([opinion]);
+      expect(r.project.nodes).toEqual(b.nodes);
+    });
   });
 });

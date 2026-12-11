@@ -7,7 +7,7 @@ Generation lives at the top of the side panel, in **Generate from a description*
 1. **Describe your application** in plain language (up to 8,000 characters): what it does, who
    uses it, how much traffic you expect and what matters most.
 2. **Design priorities** (optional). Each one you switch on becomes a requirement the design must
-   meet, and turns on the rules that check it ([Findings](05-findings.md)):
+   meet, and turns on the rules that check it ([Checks](05-checks.md)):
    - **Serverless-first:** managed and serverless services over servers.
    - **Backups:** every data store has backups or point-in-time recovery; S3 uses versioning.
    - **Disaster recovery:** click to cycle Off → Multi-AZ → Cross-region.
@@ -37,7 +37,7 @@ middle of the canvas, step by step, with the time so far; **Cancel** there stops
 - It uses only services from a curated catalog of 38 AWS services, placed in containers (cloud,
   region, VPC, Availability Zone, subnet). A service the catalog does not know is shown as
   _unresolved_ (a **?** tile) instead of being invented.
-- The 26 rules check it at once: see [Findings](05-findings.md).
+- The 26 rules check it at once: see [Checks](05-checks.md).
 - Generating replaces the current diagram, but the old one is kept in
   [Versions](06-versions-import-export.md). The notice after a generation also offers
   **Restore previous**.

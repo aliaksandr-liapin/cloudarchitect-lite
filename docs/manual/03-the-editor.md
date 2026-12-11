@@ -7,12 +7,15 @@
 ![The toolbar](images/toolbar.png)
 
 - **Project name** on the left.
-- **Add · Findings (n) · Versions (n) · AI model** open and close the [tool windows](#tool-windows).
-  The counts stay current while the windows are closed.
-- **Dark mode** switches the theme.
-- **Auto layout** arranges the whole diagram again.
+- **Add · Checks (n) · Second opinion (n) · Versions (n) · AI model** open and close the
+  [tool windows](#tool-windows). The counts stay current while the windows are closed; Second
+  opinion counts the open advice.
+- **Get a second opinion** asks the AI for advice on this app: see
+  [Second opinion](07-second-opinion.md).
+- The **moon button** switches between light and dark mode.
+- The **Auto layout** button (three linked boxes) arranges the whole diagram again.
 - **↶ ↷** undo and redo (⌘Z / Ctrl+Z, ⇧⌘Z / Ctrl+Shift+Z).
-- **Export** (PNG, SVG or JSON) and **Import JSON**: see
+- **Export** (PNG, SVG or JSON) and **Import JSON** (the arrow into a tray): see
   [Versions, import and export](06-versions-import-export.md).
 - **?** opens this manual.
 - The **panel button** at the far right hides and shows the side panel.
@@ -23,8 +26,10 @@ Drag the background to pan, and scroll or pinch to zoom. The controls in the bot
 zoom, fit the diagram to the window, and lock it against changes. The mini-map in the
 bottom-right corner shows where you are.
 
-Components show the official AWS icon. A component with findings has a coloured marker on its
-corner: see [Findings](05-findings.md).
+Components show the official AWS icon. A component with check results has a round, coloured marker
+on its top-right corner: see [Checks](05-checks.md). A component with open second-opinion advice
+has a purple speech-bubble marker with the count on its top-left corner: see
+[Second opinion](07-second-opinion.md).
 
 ## Side panel
 
@@ -41,12 +46,13 @@ the app.
 
 ## Tool windows
 
-**Add**, **Findings**, **Versions** and **AI model** are windows over the left edge of the canvas.
+**Add**, **Checks**, **Second opinion**, **Versions** and **AI model** are windows over the left
+edge of the canvas.
 They are closed until you need them. Open one from the toolbar, use it, and close it with its
 **×** or the same toolbar button. Several can be open at once; they stack in a fixed order. The
 windows you leave open are remembered.
 
-![The Findings window open over the canvas](images/findings-window.png)
+![The Checks window open over the canvas](images/checks-window.png)
 
 ## Dark mode
 

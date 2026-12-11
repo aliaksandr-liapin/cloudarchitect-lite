@@ -1,6 +1,7 @@
 import { awsCatalog } from '@cloudarchitect/catalog';
 import { validateProject, type Project } from '@cloudarchitect/domain';
 import type { IconSource } from './icons';
+import type { ToolWindowId } from './toolWindows';
 
 /** Static GitHub Pages build: runs entirely in the browser and never calls `/api`. */
 export const DEMO = import.meta.env.VITE_DEMO === 'true';
@@ -13,6 +14,13 @@ export const DEMO_BANNER =
 export const DEMO_GENERATE_TITLE = 'This demo has no AI.';
 export const DEMO_GENERATE_MESSAGE =
   'Install CloudArchitect Lite with your own key to generate designs.';
+
+/** Tool windows the demo leaves out: a second opinion needs the gateway and a key. */
+export const DEMO_HIDDEN_WINDOWS: readonly ToolWindowId[] = ['opinion'];
+
+/** Windows shown, given those the user left open (the demo never shows its hidden ones). */
+export const shownWindows = (open: readonly ToolWindowId[], demo = DEMO): ToolWindowId[] =>
+  demo ? open.filter((id) => !DEMO_HIDDEN_WINDOWS.includes(id)) : [...open];
 
 /** What the first validation finding points at (node, else container, else the consuming node of its edge), selected on boot. */
 export function demoBootSelection(project: Project): string | undefined {

@@ -7,7 +7,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { PROVIDER_LABEL, type Project } from '@cloudarchitect/domain';
 import { anthropicClient, googleClient, openaiClient } from '@cloudarchitect/generator';
 import type { LlmClient } from '@cloudarchitect/generator';
-import { loadFixtures, type Provider } from '../fake-ai/fixtures.ts';
+import { loadFixtures, type Provider, type RecordedResponse } from '../fake-ai/fixtures.ts';
 import { startFakeAi } from '../fake-ai/server.ts';
 import { design, PROMPTS } from '../src/prompts.ts';
 
@@ -131,6 +131,20 @@ export async function failNext(control: string, provider: Provider, status: numb
   if (!res.ok) throw new Error(`fake-ai /fail-next answered ${res.status}`);
 }
 
+/** Makes the fake server answer the next call of `provider` with `response`, before the replay. */
+export async function enqueue(
+  control: string,
+  provider: Provider,
+  response: RecordedResponse,
+): Promise<void> {
+  const res = await fetch(`${control}/enqueue`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ provider, response }),
+  });
+  if (!res.ok) throw new Error(`fake-ai /enqueue answered ${res.status}`);
+}
+
 /** The calls the fake server answered since the last reset, oldest first. */
 export async function fakeLog(control: string): Promise<FakeCall[]> {
   const res = await fetch(`${control}/log`);
@@ -141,9 +155,9 @@ export async function fakeLog(control: string): Promise<FakeCall[]> {
 /** Opens a tool window from its toolbar toggle, unless it is already open. */
 export async function openWindow(
   page: Page,
-  name: 'Add' | 'Findings' | 'Versions' | 'AI model',
+  name: 'Add' | 'Checks' | 'Second opinion' | 'Versions' | 'AI model',
 ): Promise<void> {
-  // Findings and Versions toggles carry a count, e.g. "Findings (3)".
+  // Checks, Second opinion and Versions toggles carry a count, e.g. "Checks (3)".
   const toggle = page
     .getByRole('banner')
     .getByRole('button', { name: new RegExp(`^${name}( \\(\\d+\\))?$`) });
@@ -153,7 +167,9 @@ export async function openWindow(
 
 /** Closes every open tool window, so none covers the canvas. */
 export async function closeWindows(page: Page): Promise<void> {
-  const close = page.getByRole('button', { name: /^Close (Add|Findings|Versions|AI model)$/ });
+  const close = page.getByRole('button', {
+    name: /^Close (Add|Checks|Second opinion|Versions|AI model)$/,
+  });
   while ((await close.count()) > 0) await close.first().click();
 }
 
