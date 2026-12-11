@@ -6,6 +6,9 @@ import {
   MemoryVersionStore,
   prepareReplace,
   replaceDecision,
+  replaceMessage,
+  replaceWarning,
+  confirmReplace,
   unavailableVersionStore,
   type ReplaceUi,
   saveVersion,
@@ -47,6 +50,17 @@ describe('saveVersion', () => {
   });
 });
 
+const withAdvice = (p: Project, ids = ['a1', 'a2', 'a3', 'a4']): Project => ({
+  ...p,
+  secondOpinions: [
+    {
+      id: 'so1',
+      createdAt: '2026-12-10T10:00:00.000Z',
+      advice: ids.map((id, i) => ({ id, status: i < 2 ? 'done' : 'open' })),
+    } as unknown as Project['secondOpinions'][number],
+  ],
+});
+
 describe('versionLabel', () => {
   it('formats time and toggles', () => {
     const at = new Date(2026, 9, 18, 14, 32);
@@ -55,12 +69,101 @@ describe('versionLabel', () => {
     );
     expect(versionLabel(at, {})).toBe('14:32');
   });
+
+  it('adds the advice summary', () => {
+    const at = new Date(2026, 9, 18, 14, 32);
+    expect(versionLabel(at, {}, withAdvice(sample))).toBe('14:32 · 4 advice (2 done)');
+    expect(versionLabel(at, {}, sample)).toBe('14:32');
+  });
+});
+
+const withChecks = (p: Project, n: number): Project => ({
+  ...p,
+  findings: Array.from({ length: n }, (_, i) => ({
+    id: `f${i}`,
+  })) as unknown as Project['findings'],
+});
+
+describe('replaceWarning', () => {
+  it('names what will be kept', () => {
+    expect(replaceWarning(withAdvice(withChecks(sample, 5)))).toBe(
+      'The current diagram, its 5 checks and 4 pieces of advice will be saved in Versions.',
+    );
+  });
+  it('uses singulars and omits advice when there is none', () => {
+    expect(replaceWarning(withChecks(sample, 1))).toBe(
+      'The current diagram and its 1 check will be saved in Versions.',
+    );
+    expect(replaceWarning(withAdvice(withChecks(sample, 2), ['a1']))).toBe(
+      'The current diagram, its 2 checks and 1 piece of advice will be saved in Versions.',
+    );
+  });
+});
+
+describe('replaceWarning without checks', () => {
+  it('omits the checks part when there are none', () => {
+    expect(replaceWarning(withAdvice(withChecks(sample, 0)))).toBe(
+      'The current diagram and its 4 pieces of advice will be saved in Versions.',
+    );
+    expect(replaceWarning(withChecks(sample, 0))).toBe(
+      'The current diagram will be saved in Versions.',
+    );
+  });
+});
+
+describe('replaceMessage', () => {
+  it('names why it asks', () => {
+    const edited = {
+      ...generated(),
+      nodes: generated().nodes.map((n, i) => (i === 0 ? { ...n, label: 'x' } : n)),
+    };
+    expect(replaceMessage(edited)).toMatch(/^You edited this diagram by hand\. The current/);
+    expect(replaceMessage(sample)).toMatch(/^This diagram was drawn by hand\. The current/);
+    expect(replaceMessage(withAdvice(generated()))).toMatch(
+      /^This diagram has a second opinion\. The current/,
+    );
+  });
+});
+
+describe('confirmReplace', () => {
+  const ui = (answer: boolean) => {
+    const messages: string[] = [];
+    const u: ReplaceUi = {
+      confirmEdits: async (m) => (messages.push(m), answer),
+      storageFailed: async () => 'replace',
+      exportJson: () => undefined,
+    };
+    return { u, messages };
+  };
+  it('does not ask for an untouched generated diagram or no project', async () => {
+    const { u, messages } = ui(false);
+    expect(await confirmReplace(generated(), u)).toBe(true);
+    expect(await confirmReplace(undefined, u)).toBe(true);
+    expect(messages).toEqual([]);
+  });
+  it('asks with the message and returns the answer', async () => {
+    const { u, messages } = ui(false);
+    expect(await confirmReplace(withAdvice(generated()), u)).toBe(false);
+    expect(messages).toEqual([replaceMessage(withAdvice(generated()))]);
+  });
 });
 
 describe('replaceDecision', () => {
-  it('replaces without a project or without generation', () => {
+  it('replaces an empty or absent project without asking', () => {
     expect(replaceDecision(undefined)).toBe('replace');
-    expect(replaceDecision(sample)).toBe('replace');
+    expect(replaceDecision({ ...sample, nodes: [], edges: [] })).toBe('replace');
+  });
+
+  it('asks to confirm for a non-empty hand-drawn diagram', () => {
+    expect(replaceDecision(sample)).toBe('confirm');
+  });
+
+  it('replaces an untouched generated diagram without asking', () => {
+    expect(replaceDecision(generated())).toBe('replace');
+  });
+
+  it('asks to confirm when the diagram has advice', () => {
+    expect(replaceDecision(withAdvice(generated()))).toBe('confirm');
   });
 
   it('ignores layout-only changes', () => {
@@ -78,7 +181,7 @@ describe('replaceDecision', () => {
       ...p,
       nodes: p.nodes.map((n, i) => (i === 0 ? { ...n, label: `${n.label} edited` } : n)),
     };
-    expect(replaceDecision(renamed)).toBe('confirm-edits');
+    expect(replaceDecision(renamed)).toBe('confirm');
   });
 });
 
@@ -128,17 +231,17 @@ describe('prepareReplace', () => {
 
   it('asks on a storage failure: Cancel stops, Replace anyway goes on, Export JSON exports and goes on', async () => {
     const cancel = ui(true, 'cancel');
-    expect(await prepareReplace(failing, sample, cancel.u)).toBeUndefined();
+    expect(await prepareReplace(failing, generated(), cancel.u)).toBeUndefined();
     const replace = ui(true, 'replace');
-    expect(await prepareReplace(failing, sample, replace.u)).toEqual({ saved: null });
+    expect(await prepareReplace(failing, generated(), replace.u)).toEqual({ saved: null });
     const exp = ui(true, 'export');
-    expect(await prepareReplace(failing, sample, exp.u)).toEqual({ saved: null });
+    expect(await prepareReplace(failing, generated(), exp.u)).toEqual({ saved: null });
     expect(exp.calls).toEqual(['storage', 'export']);
   });
 
   it('treats unavailable storage like a failed save', async () => {
     const { u, calls } = ui(true, 'replace');
-    expect(await prepareReplace(unavailableVersionStore, sample, u)).toEqual({ saved: null });
+    expect(await prepareReplace(unavailableVersionStore, generated(), u)).toEqual({ saved: null });
     expect(calls).toEqual(['storage']);
   });
 

@@ -12,6 +12,7 @@ import { REVIEW_FIXTURES, type Provider } from '../fake-ai/fixtures.ts';
 import {
   canvas,
   closeWindows,
+  download,
   enqueue,
   expectedDesigns,
   expectNodes,
@@ -20,6 +21,7 @@ import {
   finishWizard,
   generate,
   GENERATION_TIMEOUT_MS,
+  openWindow,
   resetFake,
   selectModel,
 } from './helpers.ts';
@@ -144,4 +146,104 @@ test('second opinion: questions, answers, advice, dismiss, undo keeps advice', a
   await expect(items).toHaveCount(3);
   await expect(waf.getByRole('button', { name: 'Reopen' })).toBeVisible();
   await closeWindows(page);
+});
+
+test('regenerate warns and keeps advice in Versions', async () => {
+  await selectModel(page, MODEL_LABEL.anthropic);
+  await page.getByPlaceholder('Describe your application').fill(PROMPTS.anthropic[0]);
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(
+    /^This diagram has a second opinion\. The current diagram.* 3 pieces of advice will be saved in Versions\./,
+  );
+  await dialog.getByRole('button', { name: 'Replace' }).click();
+
+  const questions = page.getByRole('region', { name: 'Clarify before drawing' });
+  const done = page.getByRole('status').filter({ hasText: 'New diagram generated' });
+  await expect(questions.or(done)).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
+  if (await questions.isVisible())
+    await questions.getByRole('button', { name: 'Continue' }).click();
+  await expect(done).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
+  // The new diagram has no advice marks.
+  await expect(canvas(page).locator('.advice-mark')).toHaveCount(0);
+
+  await openWindow(page, 'Versions');
+  const versions = page.getByRole('region', { name: 'Versions', exact: true });
+  await expect(versions.getByText(/· 3 advice \(0 done\)$/).first()).toBeVisible();
+  await versions.getByRole('button', { name: 'Restore', exact: true }).first().click();
+
+  await openWindow(page, 'Second opinion');
+  const opinion = page.getByRole('region', { name: 'Second opinion', exact: true });
+  await expect(opinion.locator('.advice')).toHaveCount(3);
+  await expect(canvas(page).locator('.advice-mark').first()).toBeVisible();
+
+  // Import asks too: Cancel changes nothing, Replace keeps the current diagram as a version.
+  await closeWindows(page);
+  const exported = await download(page, 'JSON project');
+  const file = { name: 'export.json', mimeType: 'application/json', buffer: exported };
+  const warning = page.getByRole('dialog').filter({ hasText: 'will be saved in Versions' });
+  await page.locator('input[type="file"]').setInputFiles(file);
+  await expect(warning).toContainText('3 pieces of advice');
+  await warning.getByRole('button', { name: 'Cancel' }).click();
+  await expect(warning).toBeHidden();
+  const versionsBefore = await page
+    .getByRole('button', { name: /^Versions \(\d+\)$/ })
+    .textContent();
+  await page.locator('input[type="file"]').setInputFiles(file);
+  await warning.getByRole('button', { name: 'Replace' }).click();
+  await expect(warning).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Versions \(\d+\)$/ })).not.toHaveText(
+    versionsBefore!,
+  );
+  await expect(canvas(page).locator('.advice-mark').first()).toBeVisible();
+  await closeWindows(page);
+});
+
+test('export with history and import restores versions', async () => {
+  const count = async () =>
+    Number(
+      (await page.getByRole('button', { name: /^Versions \(\d+\)$/ }).textContent())!.match(
+        /\d+/,
+      )![0],
+    );
+  const before = await count();
+  expect(before).toBeGreaterThan(0);
+
+  const withHistory = JSON.parse((await download(page, 'JSON project')).toString());
+  expect(withHistory.versions).toHaveLength(before);
+
+  // Unchecked, the file is the plain project; the choice is remembered.
+  await page.getByText('Export', { exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Include version history' }).uncheck();
+  await page.keyboard.press('Escape');
+  const plain = JSON.parse((await download(page, 'JSON project')).toString());
+  expect(plain).not.toHaveProperty('versions');
+  await page.getByText('Export', { exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Include version history' }).check();
+  await page.keyboard.press('Escape');
+
+  // Clear the stored versions, then import the file: the history comes back.
+  await page.evaluate(`new Promise((resolve, reject) => {
+    const req = indexedDB.open('cloudarchitect');
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const t = req.result.transaction('versions', 'readwrite');
+      t.objectStore('versions').clear();
+      t.oncomplete = () => resolve();
+      t.onerror = () => reject(t.error);
+    };
+  })`);
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'export.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(withHistory)),
+  });
+  const warning = page.getByRole('dialog').filter({ hasText: 'will be saved in Versions' });
+  await warning.getByRole('button', { name: 'Replace' }).click();
+  await expect(warning).toBeHidden();
+  // The current diagram is kept as one more version, so the count is the file's plus one (capped at 10).
+  await expect(page.getByRole('button', { name: /^Versions \(\d+\)$/ })).toHaveText(
+    `Versions (${Math.min(before + 1, 10)})`,
+  );
 });

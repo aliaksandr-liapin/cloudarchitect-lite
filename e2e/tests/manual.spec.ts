@@ -117,6 +117,11 @@ test('generate', async () => {
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
   const questions = page.getByRole('region', { name: 'Clarify before drawing' });
   const done = page.getByRole('status').filter({ hasText: 'New diagram generated' });
+  // The sample on the canvas is worth keeping, so Generate asks first.
+  const warning = page.getByRole('dialog').filter({ hasText: 'will be saved in Versions' });
+  await expect(warning).toBeVisible();
+  await shotOf('replace-warning', warning, 4);
+  await warning.getByRole('button', { name: 'Replace' }).click();
   await expect(questions.or(done)).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
   if (await questions.isVisible()) {
     await shot('generate-questions');
@@ -268,7 +273,7 @@ test('versions, model, export, panel and theme', async () => {
   await closeWindows(page);
 
   await page.getByText('Export', { exact: true }).click();
-  await shotOf('export-menu', page.locator('.menu'), 60);
+  await shotOf('export-menu', page.locator('.menu-items'), 40);
   await page.keyboard.press('Escape');
 
   await shotOf('toolbar', page.getByRole('banner'), 0);

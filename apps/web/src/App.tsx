@@ -100,6 +100,7 @@ import { canExport, exportImage, type ImageFormat } from './exportImage';
 import { bootProject, downloadJson, loadProject, readJsonFile, saveProject } from './storage';
 import {
   idbVersionStore,
+  confirmReplace,
   keepCurrent,
   prepareReplace,
   unavailableVersionStore,
@@ -116,11 +117,14 @@ import {
   PANEL_DEFAULT,
   readSavedPanelWidth,
   toolbarPanelWidth,
+  readExportHistory,
   readTheme,
+  EXPORT_HISTORY_KEY,
   THEME_KEY,
   writePref,
   type Theme,
 } from './prefs';
+import { storeImportedVersions } from './projectFile';
 import { findingMarks } from './findingMarks';
 import { adviceMarks } from './adviceMarks';
 import { applyAnswers, applyOpinion, replaceWithGenerated } from './secondOpinion';
@@ -154,14 +158,13 @@ interface DialogSpec {
   message: string;
   actions: { label: string; value: string; primary?: boolean }[];
 }
-const EDITED_DIALOG: DialogSpec = {
-  message:
-    'You edited this diagram by hand. Generating replaces it; your edited version is kept in Versions.',
+const replaceDialog = (message: string): DialogSpec => ({
+  message,
   actions: [
     { label: 'Cancel', value: 'cancel' },
-    { label: 'Generate', value: 'replace', primary: true },
+    { label: 'Replace', value: 'replace', primary: true },
   ],
-};
+});
 const STORAGE_DIALOG: DialogSpec = {
   message:
     'Could not keep a copy of the current diagram in browser storage. Export it as JSON first, or replace it anyway?',
@@ -203,6 +206,7 @@ export function App() {
   const [versions, setVersions] = useState<ProjectVersion[]>([]);
   const [toast, setToast] = useState<Toast>();
   const [theme, setTheme] = useState<Theme>(readTheme);
+  const [exportHistory, setExportHistory] = useState(readExportHistory);
   const [panelWidth, setPanelWidth] = useState(() => readSavedPanelWidth() ?? PANEL_DEFAULT);
   const barActions = useRef<HTMLDivElement>(null);
   // Until the user drags the column, line its left edge up with the toolbar's right-hand group.
@@ -426,7 +430,7 @@ export function App() {
   };
 
   const replaceUi: ReplaceUi = {
-    confirmEdits: async () => (await ask(EDITED_DIALOG)) === 'replace',
+    confirmEdits: async (message) => (await ask(replaceDialog(message))) === 'replace',
     storageFailed: async () => (await ask(STORAGE_DIALOG)) as 'cancel' | 'replace' | 'export',
     exportJson: downloadJson,
   };
@@ -461,6 +465,7 @@ export function App() {
     exclusive(async () => {
       const current = projectRef.current;
       setToast(undefined);
+      if (!(await confirmReplace(current, replaceUi))) return;
       const kept = await keepCurrent(versionStore(), current, replaceUi);
       if (!kept) return;
       if (kept.saved && current) await refreshVersions(current.projectId);
@@ -1430,12 +1435,30 @@ export function App() {
               <button
                 disabled={!project}
                 onClick={() => {
-                  if (project) downloadJson(project);
+                  if (project)
+                    void (
+                      exportHistory
+                        ? versionStore()
+                            .list(project.projectId)
+                            .catch(() => [])
+                        : Promise.resolve(undefined)
+                    ).then((history) => downloadJson(project, history));
                   if (exportMenu.current) exportMenu.current.open = false;
                 }}
               >
                 JSON project
               </button>
+              <label className="menu-check">
+                <input
+                  type="checkbox"
+                  checked={exportHistory}
+                  onChange={(e) => {
+                    setExportHistory(e.target.checked);
+                    writePref(EXPORT_HISTORY_KEY, e.target.checked ? 'on' : 'off');
+                  }}
+                />
+                Include version history
+              </label>
             </div>
           </details>
           <button
@@ -1467,12 +1490,33 @@ export function App() {
               const file = e.target.files?.[0];
               if (file)
                 readJsonFile(file).then(
-                  (p) => {
-                    clearHistory();
-                    return commit(p, false, { recover: true, fit: true }).catch((err: unknown) =>
-                      setError(errorMessage(err)),
-                    );
-                  },
+                  ({ project: p, versions: incoming }) =>
+                    exclusive(async () => {
+                      const current = projectRef.current;
+                      if (!(await confirmReplace(current, replaceUi))) return;
+                      const kept = await keepCurrent(versionStore(), current, replaceUi);
+                      if (!kept) return;
+                      if (kept.saved && current) await refreshVersions(current.projectId);
+                      clearHistory();
+                      await commit(
+                        {
+                          ...p,
+                          projectId: current?.projectId ?? p.projectId,
+                          revision: (current?.revision ?? 0) + 1,
+                        },
+                        false,
+                        { recover: true, fit: true },
+                      );
+                      const id = current?.projectId ?? p.projectId;
+                      if (incoming.length > 0) {
+                        await storeImportedVersions(versionStore(), incoming, id).catch(() =>
+                          setError(
+                            'The project was imported, but its version history could not be saved.',
+                          ),
+                        );
+                        await refreshVersions(id);
+                      }
+                    }).catch(showError),
                   (err: Error) => setError(err.message),
                 );
             }}
