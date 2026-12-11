@@ -12,7 +12,7 @@ Only the latest `main` and the latest release are supported during pre-1.0 devel
 
 ## Security principles
 
-- **Self-hosted only.** There is no hosted service, no accounts and no telemetry. Your AI key lives only in your own gateway (a data volume with mode 0600, or the container environment), is never sent to the browser, and prompts go only to your AI provider.
+- **Self-hosted only.** There is no hosted service, no accounts and no telemetry. Your AI key lives only in your own gateway (a data volume with mode 0600, or the container environment), is never sent to the browser, and prompts go only to your AI provider. A second opinion sends the diagram, requirements, checks and earlier advice (including dismiss notes) to the provider you chose.
 - **Demo page views.** The public demo on GitHub Pages counts anonymous page views with [GoatCounter](https://www.goatcounter.com/) (no cookies, no personal data); the designs you make there never leave your browser. The self-hosted app counts nothing.
 - **No private content in logs.** The gateway logs request metadata only — never prompts, project graphs, keys or raw IP addresses (client keys are salted hashes). This is covered by tests.
 - **Budget protection.** AI use is bounded by daily and monthly spending limits you set, plus rate limits.

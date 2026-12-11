@@ -215,6 +215,7 @@ export function toProject(raw: Generation, o: ToProjectOptions): Project {
     providerContext: ['aws'],
     catalogSnapshot: { aws: o.catalog.manifest.catalogVersion },
     iconPackSnapshot: {},
+    secondOpinions: [],
     requirements: [
       ...o.requirements,
       ...g.inferredRequirements.map((r) => ({

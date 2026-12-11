@@ -517,14 +517,14 @@ describe('migrateProject', () => {
   });
 
   it('upgrades 1.2.0 projects to the current schema unchanged otherwise', () => {
-    expect(PROJECT_SCHEMA_VERSION).toBe('1.4.0');
+    expect(PROJECT_SCHEMA_VERSION).toBe('1.5.0');
     const v12 = { ...base(), schemaVersion: '1.2.0' };
     const p = migrateProject(v12);
-    expect(p.schemaVersion).toBe('1.4.0');
-    expect(p).toEqual(Project.parse({ ...base(), schemaVersion: '1.4.0' }));
+    expect(p.schemaVersion).toBe('1.5.0');
+    expect(p).toEqual(Project.parse({ ...base(), schemaVersion: '1.5.0' }));
   });
 
-  it('migrates 1.3.0 projects to 1.4.0 without changing nodes', () => {
+  it('migrates 1.3.0 projects to the current schema without changing nodes', () => {
     const node = {
       id: 'api',
       provider: 'aws',
@@ -536,7 +536,7 @@ describe('migrateProject', () => {
     };
     const v13 = { ...base(), schemaVersion: '1.3.0', nodes: [node] };
     const p = migrateProject(v13);
-    expect(p.schemaVersion).toBe('1.4.0');
+    expect(p.schemaVersion).toBe('1.5.0');
     expect(p.nodes[0]).toEqual(node);
   });
 

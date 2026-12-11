@@ -2,27 +2,10 @@ import { z } from 'zod';
 import { ModelChoice } from './models.js';
 import { LIMITS, Project, Requirement } from './project.js';
 import { DesignToggles } from './toggles.js';
+import { ReviewQuestion, ReviewTopic, SecondOpinion } from './advice.js';
 
-/** Fixed list of gaps the clarification step may ask about. */
-export const GapTopic = z.enum([
-  'auth-methods',
-  'user-scale',
-  'data-retention',
-  'region-residency',
-  'compliance',
-  'notifications',
-  'media-processing',
-  'integrations',
-  'availability-target',
-]);
-export type GapTopic = z.infer<typeof GapTopic>;
-
-export const Question = z.object({
-  topic: GapTopic,
-  text: z.string().min(1).max(500),
-  suggestions: z.array(z.string().min(1).max(120)).min(2).max(4),
-});
-export type Question = z.infer<typeof Question>;
+export { GapTopic, Question } from './gaps.js';
+import { GapTopic, Question } from './gaps.js';
 
 /** Answer value meaning "let the model decide". */
 export const YOU_DECIDE = 'you-decide';
@@ -59,3 +42,25 @@ export type GenerateResponse =
       questions: Question[];
     }
   | { status: 'done'; project: Project; usage: { costUsd: number } };
+
+export const ReviewMode = z.enum(['ask-allowed', 'advice-only']);
+export type ReviewMode = z.infer<typeof ReviewMode>;
+
+export const ReviewRequest = z.object({
+  project: Project,
+  model: ModelChoice.optional(),
+  mode: ReviewMode,
+  skipped: z.array(ReviewTopic).default([]),
+  /** Questions from the first call, echoed so the server can store them on the opinion. */
+  questionsAsked: z.array(ReviewQuestion).default([]),
+});
+export type ReviewRequest = z.infer<typeof ReviewRequest>;
+
+export type ReviewResponse =
+  | { status: 'questions'; questions: ReviewQuestion[]; usage: { costUsd: number } }
+  | {
+      status: 'advice';
+      opinion: SecondOpinion;
+      resolvedAdviceIds: string[];
+      usage: { costUsd: number };
+    };

@@ -173,6 +173,7 @@ const toConfig = (items: Generation['nodes'][number]['configuration']) =>
 function toProject(g: Generation, scenarioId: string): Project {
   return {
     schemaVersion: PROJECT_SCHEMA_VERSION,
+    secondOpinions: [],
     projectId: `spike-${scenarioId}`,
     name: g.name,
     revision: 0,

@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { DesignToggles } from './toggles.js';
 import { ModelChoice } from './models.js';
+import { SecondOpinion } from './advice.js';
+import { byId, canonical, fnv1a } from './hash.js';
 
 /** Current project schema version. Bump with a migration in `migrate.ts`. */
-export const PROJECT_SCHEMA_VERSION = '1.4.0';
+export const PROJECT_SCHEMA_VERSION = '1.5.0';
 
 export const ProviderId = z.enum(['aws', 'azure', 'gcp']);
 export type ProviderId = z.infer<typeof ProviderId>;
@@ -163,47 +165,27 @@ export const Project = z.object({
       contentHash: z.string(),
     })
     .optional(),
+  /** AI review records (0.5). Outside `graphContentHash`. */
+  secondOpinions: z.array(SecondOpinion).default([]),
 });
 export type Project = z.infer<typeof Project>;
-
-const stripLayout = (key: string, value: unknown) =>
-  key === 'position' || key === 'size' ? undefined : value;
-
-const canonical = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(canonical);
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter(([k, v]) => stripLayout(k, v) !== undefined && v !== undefined)
-        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-        .map(([k, v]) => [k, canonical(v)]),
-    );
-  }
-  return value;
-};
-
-const byId = <T extends { id: string }>(items: readonly T[]) =>
-  [...items].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
 /**
  * Synchronous FNV-1a 32-bit hex hash of the graph content (requirements, containers, nodes, edges).
  * Layout (`position`, `size`) is excluded and items are sorted by id, so only meaningful edits change it.
+ * `secondOpinions` is deliberately outside the hash.
  */
 export function graphContentHash(
   p: Pick<Project, 'requirements' | 'containers' | 'nodes' | 'edges'>,
 ): string {
-  const json = JSON.stringify(
-    canonical({
-      requirements: byId(p.requirements),
-      containers: byId(p.containers),
-      nodes: byId(p.nodes),
-      edges: byId(p.edges),
-    }),
+  return fnv1a(
+    JSON.stringify(
+      canonical({
+        requirements: byId(p.requirements),
+        containers: byId(p.containers),
+        nodes: byId(p.nodes),
+        edges: byId(p.edges),
+      }),
+    ),
   );
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < json.length; i++) {
-    hash ^= json.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash.toString(16).padStart(8, '0');
 }

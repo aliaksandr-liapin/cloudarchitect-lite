@@ -4,6 +4,10 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- Second opinion API: `/api/ai/review` returns app-specific advice backed by requirements and verified AWS facts (FR-021).
+
 ### Changed
 
 - Demo: the public demo on GitHub Pages now counts anonymous page views with GoatCounter (no cookies, no personal data), and its banner says so. The designs you make there still never leave your browser, and the self-hosted app counts nothing.
