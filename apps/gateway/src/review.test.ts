@@ -180,7 +180,10 @@ describe('/api/ai/review', () => {
   const valid = { project: bookstore, mode: 'advice-only' };
 
   it('returns ai_unavailable once a daily or monthly spending limit is reached', async () => {
-    for (const env of [{ DAILY_BUDGET_MICRO_USD: '100' }, { MONTHLY_BUDGET_MICRO_USD: '100' }]) {
+    for (const env of [
+      { DAILY_BUDGET_MICRO_USD: '100' },
+      { MONTHLY_BUDGET_MICRO_USD: '100' },
+    ] as Record<string, string>[]) {
       const s = setup(undefined, undefined, env);
       await s.store.addSpend(100);
       const res = await s.post(valid);
