@@ -17,7 +17,7 @@ four weeks, each with its own hook, a LinkedIn post and a dev.to article
 ([dev.to/aliaksandrliapin](https://dev.to/aliaksandrliapin)). Building-in-public posts (design
 decisions, ADRs, eval numbers, bug stories) fill the weeks between releases.
 
-**Now:** 0.4.0 is out (released 2026-12-08, Edit by hand). Next: 0.5, Second opinion.
+**Now:** 0.4.0 is out (released 2026-12-08, Edit by hand). 0.5 Second opinion is in progress: feature-complete in main, not yet released.
 
 ```mermaid
 gantt
@@ -54,7 +54,7 @@ hosted Privacy Policy and Terms).
 | 0.2 | ✅ 2026-11-04 | **Public MVP** (released: 0.2.0, 0.2.1) | Repository public; README with demo GIF; clickable editor demo on GitHub Pages; one-command install (tested on macOS and Linux; Windows expected to work, not hand-tested yet); PNG/SVG/JSON export; hosted-only leftovers dropped (free credits, kill switch, Cloudflare deploy) | "Describe your app, get an AWS architecture checked against 25 rules, on your own key" · How the catalog stops an LLM from inventing cloud services |
 | 0.3 | ✅ 2026-11-10 | **Claude vs GPT vs Gemini** (released: 0.3.0, then 0.3.1 on 2026-11-11) | Claude, OpenAI and Gemini, two models each (four listed after the owner's bar); public blind benchmark with a three-provider review panel ([report](phase3-provider-benchmark.md), [design](../superpowers/specs/2026-10-26-multi-provider-ai-design.md)) | "Three AIs designed the same systems: here is who won" · Benchmarking LLMs on architecture design |
 | 0.4 | ✅ 2026-12-08 | **Edit by hand** (released: 0.4.0) | The P0 manual editing the MVP skipped (FR-005, FR-014, US-04): add services and containers from the catalog, connect, re-plug and edit connectors, delete, undo/redo, set component and connector settings (encryption, auth, dead-letter queue and so on); findings update on every edit and show as markers on components; a not-connected check (VR-026); Add, Findings, Versions and AI model as tool windows; an illustrated user manual with generated screenshots | "Draw it yourself and watch the rules react" |
-| 0.5 | Feb 2027 | **Second opinion** | Review (FR-021): AI critique of any diagram; Mermaid export | "Your diagram, reviewed by AI, rendered in your README" · Rule checks vs AI review |
+| 0.5 | Feb 2027 | **Second opinion** (in progress, feature-complete in main, not released) | Second opinion (FR-021): app-specific AI advice on any diagram, with questions first, evidence from requirements and verified AWS facts, and advice kept as history; Findings renamed Checks; versions and export with history; Mermaid export (FR-023) | "Your diagram, reviewed by AI, rendered in your README" · Rule checks vs AI advice |
 | 0.6 | Mar 2027 | **Edit with AI** | AI edit of the existing diagram ("add a cache in front of the database"), built on 0.4's edit operations and undo. OpenAI strict-mode schema conversion does not support `z.record` or unions, and the patch schema uses both: the OpenAI adapter needs work first | Diff-based AI editing of a graph |
 | 0.7 | Apr 2027 | **Cost estimate** | Monthly AWS cost estimate per diagram from traffic assumptions | "What will this architecture cost?" |
 | 0.8 | May 2027 | **Diagram to code** | CloudFormation / Terraform skeleton export | "From a sentence to deployable infrastructure" |
@@ -90,7 +90,7 @@ The AI spike is moved into Phase 0 because generation quality is the main produc
 
 **E3 — AI Generation:** requirements extraction, clarification round (FR-025), catalog retrieval, structured generation with service enum, unresolved nodes (FR-020), error handling, **eval harness (NFR-013)**.
 
-**E4 — Knowledge & Validation UX:** node/edge/container details, requirement traceability, docs links, rule engine VR-001…025, finding display, **Review (FR-021)**.
+**E4 — Knowledge & Validation UX:** node/edge/container details, requirement traceability, docs links, rule engine VR-001…025, finding display, **second opinion (FR-021)**.
 
 **E5 — AI gateway:** gateway/secrets, provider adapters, spending limits (NFR-009), rate limits. dropped 2026-10-26: 3 anonymous free operations, kill switch, credit transparency, BYOK direct browser with proxy fallback, anti-abuse.
 

@@ -18,7 +18,7 @@ Let users, without signing up and without knowing any diagram format, turn a des
 4. Receive a structured architecture graph → canvas with original AWS icons, containers (Region / VPC / subnet) and connections.
 5. Click a component or edge → see purpose, interaction, rationale, source/verification and relevant requirements.
 6. Correct the diagram manually or with an available AI command.
-7. Run **Validate** → see rule-based findings on canvas elements and requirement coverage. Optionally run **Review** (AI advisory findings, separate from rule findings; FR-021).
+7. Run **Validate** → see rule-based checks on canvas elements and requirement coverage. Optionally ask for a **second opinion** (AI advice, separate from the checks; FR-021).
 8. Save the project in the browser or as JSON; export PNG/SVG.
 9. AI runs on the user's own key through their own gateway; without a key, or when a spending limit is reached, continue manually.
 
@@ -54,7 +54,7 @@ Let users, without signing up and without knowing any diagram format, turn a des
 | FR-018 | English interface | P0 | Core interface and error texts in English; the i18n architecture is ready for more languages. |
 | FR-019 | **Containers / groups** | P0 | The model supports nested containers `aws-cloud` → `region` → `vpc` → `availability-zone` → `subnet` (public/private) and logical groups. VPC and subnet are containers, not ordinary nodes. A node belongs to ≤ 1 container; containers are displayed, move together with their contents, and take part in layout and export. Global services (CloudFront, Route 53, IAM) sit outside the region. |
 | FR-020 | **Out-of-catalog services** | P0 | If a requirement needs a service outside the catalog, AI returns it as `unresolved` (name + rationale) instead of substituting the nearest known service. On the canvas it is a generic node labelled *Not in verified catalog*; validation reports an info finding. The user can replace it with a catalog service. |
-| FR-021 | **Second opinion** | P0 | The **Review** button gives a second opinion on the *current* design (generated or hand-edited): app-specific advice on cost, reliability, security, operations and fit. When facts that would change the advice are missing, it first asks up to three short questions (each can be skipped). Every item must rest on at least one requirement or one verified AWS fact; items without such a basis are discarded, and documentation links come only from the verified catalog. Advice is kept as project history (open, done or dismissed, with an optional note) and never marked verified. It is separate from rule findings. |
+| FR-021 | **Second opinion** | P0 | The **Get a second opinion** toolbar button gives a second opinion on the *current* design (generated or hand-edited): app-specific advice on cost, reliability, security, operations and fit. When facts that would change the advice are missing, it first asks up to three short questions (each can be skipped). Every item must rest on at least one requirement or one verified AWS fact; items without such a basis are discarded, and documentation links come only from the verified catalog. Advice is kept as project history (open, done or dismissed, with an optional note) and never marked verified. It is separate from rule findings. |
 | FR-022 | Ask about the design | P1 | A question in the context of the selected node/edge/project (e.g. "OAC vs Transfer Acceleration?") answered from the catalog with documentation links. |
 | FR-023 | Mermaid export (done in 0.5) | P1 | Export the graph as a Mermaid flowchart with a subgraph per container; no icon references required. |
 | FR-024 | Cost transparency | P0 | Before an operation, the UI shows exactly what will be sent to the AI provider, and explains when AI is unavailable (no key configured, or a spending limit reached). (Credits and the kill switch dropped 2026-10-26.) |
@@ -231,7 +231,7 @@ A **critical defect** is any 0, or any incorrect technical statement that would 
 - Missing auth/upload security, error handling and observability are shown as findings or open questions (VR-003, VR-004, VR-007, VR-011).
 - DAX is **not** added without a microsecond-latency requirement.
 
-**Expected behavior — Review (FR-021) and Validate:**
+**Expected behavior — Second opinion (FR-021) and Validate:**
 
 - If the user adds DAX in front of DynamoDB manually or via AI Edit without a matching requirement, VR-006 raises a warning and Review explains the cost/design trade-off.
 - Review asks questions first only when a missing fact (for example traffic or user scale) would change the advice; skipped questions are not asked again, and the advice says what it could not judge.

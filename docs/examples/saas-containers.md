@@ -45,7 +45,7 @@ Added by the AI, marked as inferred for you to review (9):
 - Protect the public entry point against common web exploits and DDoS
 - Backups of the database with point-in-time restore
 
-## Findings
+## Checks
 
 2 from the 26 rules ([what they check](../manual/05-checks.md#the-rules)):
 
