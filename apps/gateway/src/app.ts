@@ -20,6 +20,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import { z } from 'zod';
 import { effectiveModels, providerKey, type Config } from './config.js';
 import { registerGenerateRoutes } from './generate.js';
+import { registerReviewRoutes } from './review.js';
 import type { IconStore } from './icons.js';
 import { SetupError, SetupInput, type SetupService } from './setup.js';
 import type { SpendStore } from './store.js';
@@ -231,10 +232,12 @@ export function createApp({
     }
   });
 
-  registerGenerateRoutes(app, { cfg, setup, store, log, aiAvailable, llm, now });
+  const aiDeps = { cfg, setup, store, log, aiAvailable, llm, now };
+  registerGenerateRoutes(app, aiDeps);
+  registerReviewRoutes(app, aiDeps);
 
   /**
-   * Edit, Review and Ask are Phase 3. Request validation and the key and spending-limit checks are live; a
+   * Edit and Ask are Phase 3. Request validation and the key and spending-limit checks are live; a
    * valid request returns 501.
    */
   const aiOperation = (schema: z.ZodType) => async (c: Context<Env>) => {
@@ -266,7 +269,6 @@ export function createApp({
     '/api/ai/edit',
     aiOperation(z.object({ project: z.unknown(), instruction: z.string().min(1).max(2000) })),
   );
-  app.post('/api/ai/review', aiOperation(z.object({ project: z.unknown() })));
   app.post(
     '/api/ai/ask',
     aiOperation(z.object({ project: z.unknown(), question: z.string().min(1).max(2000) })),

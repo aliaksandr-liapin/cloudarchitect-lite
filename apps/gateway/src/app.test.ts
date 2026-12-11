@@ -109,7 +109,10 @@ describe('gateway', () => {
 
   it('answers 501 for unimplemented operations', async () => {
     const { app } = setup();
-    const res = await app.request('/api/ai/review', post('/api/ai/review', { project: {} }));
+    const res = await app.request(
+      '/api/ai/edit',
+      post('/api/ai/edit', { project: {}, instruction: 'x' }),
+    );
     expect(res.status).toBe(501);
   });
 
@@ -118,8 +121,8 @@ describe('gateway', () => {
       const capped = setup(env);
       await capped.store.addSpend(100);
       const res = await capped.app.request(
-        '/api/ai/review',
-        post('/api/ai/review', { project: {} }),
+        '/api/ai/edit',
+        post('/api/ai/edit', { project: {}, instruction: 'x' }),
       );
       expect(res.status).toBe(503);
       expect(await res.json()).toEqual({ error: 'ai_unavailable' });
@@ -128,7 +131,10 @@ describe('gateway', () => {
 
   it('without an API key, AI routes return setup_required, not ai_unavailable', async () => {
     const { app } = setup({ ANTHROPIC_API_KEY: '' });
-    const res = await app.request('/api/ai/review', post('/api/ai/review', { project: {} }));
+    const res = await app.request(
+      '/api/ai/edit',
+      post('/api/ai/edit', { project: {}, instruction: 'x' }),
+    );
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: 'setup_required' });
   });

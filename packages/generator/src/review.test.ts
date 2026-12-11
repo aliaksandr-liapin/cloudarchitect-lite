@@ -152,10 +152,9 @@ const raw: RawAdvice = {
   docRefs: [],
 };
 
-const NOW = new Date('2026-12-11T09:00:00Z');
 function validate(items: RawAdvice[]) {
   let n = 0;
-  return validateAdvice(items, project, pool, NOW, () => `adv-${++n}`);
+  return validateAdvice(items, project, pool, () => `adv-${++n}`);
 }
 
 const q = (topic: string) => ({ topic, text: `About ${topic}?`, suggestions: ['a', 'b'] });
@@ -283,6 +282,18 @@ describe('review', () => {
       'user-scale',
     ]);
     expect(r.usage).toHaveLength(1);
+  });
+
+  it('throws schema_invalid when the model asks but no question survives validation', async () => {
+    const llm = fakeLlm({
+      kind: 'questions',
+      questions: [q('bogus')],
+      advice: [],
+      resolvedAdviceIds: [],
+    });
+    const err = await review(llm, input, MODEL).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(GenerationError);
+    expect((err as GenerationError).usage).toHaveLength(1);
   });
 
   it('returns validated advice in ask-allowed mode when the model gives advice', async () => {

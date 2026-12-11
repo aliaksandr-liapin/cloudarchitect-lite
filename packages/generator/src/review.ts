@@ -13,7 +13,13 @@ import {
 } from '@cloudarchitect/domain';
 import { z } from 'zod';
 import { trimQuestion } from './extract.js';
-import { jsonOutputFormat, parseOutput, type CallUsage, type LlmClient } from './llm.js';
+import {
+  GenerationError,
+  jsonOutputFormat,
+  parseOutput,
+  type CallUsage,
+  type LlmClient,
+} from './llm.js';
 import { callUsage } from './prices.js';
 
 /**
@@ -124,7 +130,6 @@ export function validateAdvice(
   raw: RawAdvice[],
   project: Project,
   pool: EvidencePool,
-  _now: Date,
   ids: () => string,
 ): Advice[] {
   const requirementIds = new Set(project.requirements.map((r) => r.id));
@@ -290,7 +295,8 @@ export async function review(
       seen.add(q.topic);
       questions.push(parsed.data);
     }
-    if (questions.length) return { kind: 'questions', questions, usage };
+    if (!questions.length) throw new GenerationError('schema_invalid', usage);
+    return { kind: 'questions', questions, usage };
   }
 
   const open = new Set(
@@ -300,7 +306,7 @@ export async function review(
   );
   return {
     kind: 'advice',
-    advice: validateAdvice(data.advice, project, pool, new Date(), () => crypto.randomUUID()),
+    advice: validateAdvice(data.advice, project, pool, () => crypto.randomUUID()),
     resolvedAdviceIds: [...new Set(data.resolvedAdviceIds)].filter((id) => open.has(id)),
     usage,
   };
