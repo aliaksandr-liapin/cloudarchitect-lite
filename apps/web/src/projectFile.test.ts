@@ -120,6 +120,14 @@ describe('hardening', () => {
     };
     expect(parseProjectFile(file).versions.map((v) => v.createdAt)).toEqual([at(2)]);
   });
+  it('skips a version whose project cannot be migrated and imports the rest', () => {
+    const good = fileVersion(1);
+    const bad = { createdAt: at(2), label: 'bad', project: { schemaVersion: '1.5.0', nodes: 7 } };
+    const file = { ...p, versions: [bad, good] };
+    const r = parseProjectFile(file);
+    expect(r.versions.map((v) => v.createdAt)).toEqual([good.createdAt]);
+  });
+
   it('caps incoming versions at MAX_VERSIONS, newest first', () => {
     const file = {
       ...p,

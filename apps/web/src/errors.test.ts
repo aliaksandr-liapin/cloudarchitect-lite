@@ -27,6 +27,28 @@ describe('errorMessage', () => {
   });
 });
 
+describe('errorMessage for request limits', () => {
+  it('explains an oversized project and an invalid request', () => {
+    expect(errorMessage(new ApiError(413, 'payload_too_large'))).toBe(
+      'This project is too large to send (256 KB limit). Export it, or generate a new design to start a fresh history.',
+    );
+    expect(errorMessage(api('invalid_request'))).toBe(
+      'The request was not valid. Reload the page; if it keeps happening, export your project and report it.',
+    );
+    expect(isTransient(api('invalid_request'))).toBe(false);
+  });
+  it('words second-opinion failures for the second opinion', () => {
+    expect(errorMessage(api('generation_failed'), 'review')).toBe(
+      'Second opinion failed. Try again.',
+    );
+    expect(errorMessage(api('provider_error'), 'review')).toBe('Second opinion failed. Try again.');
+    expect(errorMessage(api('rate_limited'), 'review')).toBe(
+      'Too many requests — wait a minute and try again.',
+    );
+    expect(errorMessage(api('generation_failed'))).toBe('Generation failed. Try again.');
+  });
+});
+
 describe('isTransient', () => {
   it('keeps the clarification for errors a retry can fix', () => {
     for (const code of ['provider_error', 'generation_failed', 'rate_limited'])

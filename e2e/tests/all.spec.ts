@@ -155,12 +155,22 @@ test('second opinion: questions, answers, advice, dismiss, undo keeps advice', a
 
 test('regenerate warns and keeps advice in Versions', async () => {
   await selectModel(page, MODEL_LABEL.anthropic);
+  // An unconnected queue added by hand brings checks; the warning counts the ones the Checks
+  // button shows.
+  await openWindow(page, 'Add');
+  await page.getByRole('searchbox', { name: 'Search services' }).fill('sqs');
+  await page.getByRole('button', { name: 'Add Amazon SQS', exact: true }).click();
+  await closeWindows(page);
+  const checksLabel = await page.getByRole('button', { name: /^Checks \(\d+\)$/ }).textContent();
+  const checks = Number(/\d+/.exec(checksLabel!)![0]);
+  expect(checks).toBeGreaterThan(0);
   await page.getByPlaceholder('Describe your application').fill(PROMPTS.anthropic[0]);
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
 
   const dialog = page.getByRole('dialog');
+  const counted = checks === 1 ? '1 check' : `${checks} checks`;
   await expect(dialog).toContainText(
-    /^This diagram has a second opinion\. The current diagram.* 3 pieces of advice will be saved in Versions\./,
+    `This diagram has a second opinion. The current diagram, its ${counted} and 3 pieces of advice will be saved in Versions.`,
   );
   await dialog.getByRole('button', { name: 'Replace' }).click();
 

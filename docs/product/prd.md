@@ -130,7 +130,7 @@ See FR-019. Minimal contract: `Container { id, kind: 'aws-cloud' | 'region' | 'v
 
 ## 11. Initial validation rule set (MVP)
 
-Rule checks are deterministic and versioned; advice (FR-021) are a separate class.
+Rule checks are deterministic and versioned; advice (FR-021) is a separate class.
 
 | Rule | Condition | Severity |
 |---|---|---|

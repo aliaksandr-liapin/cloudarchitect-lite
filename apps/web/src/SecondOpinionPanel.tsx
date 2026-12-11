@@ -221,14 +221,14 @@ function Item({ project, advice: a, onStatus, onSelect, busy }: Props & { advice
   );
 }
 
-/**
- * The optional reason for a dismissal, capped at `MAX_NOTE` characters: the project schema rejects
- * a longer `statusNote`, and a project that fails it cannot be loaded again.
- */
 /** The dismiss reason as stored: trimmed, at most `MAX_NOTE` characters, undefined when empty. */
 export const dismissNote = (raw: string): string | undefined =>
   raw.trim().slice(0, MAX_NOTE) || undefined;
 
+/**
+ * The optional reason for a dismissal, capped at `MAX_NOTE` characters: the project schema rejects
+ * a longer `statusNote`, and a project that fails it cannot be loaded again.
+ */
 export function DismissForm({
   title,
   busy,

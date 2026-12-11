@@ -10,14 +10,14 @@ Export JSON to back a project up or move it to another computer.
 When a generation, a restore or an import replaces the diagram, the diagram it replaces is kept.
 **Versions (n)** in the toolbar lists them, newest first. **Restore** brings one back (and keeps
 the current diagram as a version too). A version holds the whole project as it was, including its
-checks and second-opinion advice, so restoring one brings the advice back. A label shows the time,
+checks and second-opinion advice, so restoring one brings the advice back. A label shows the day and time,
 the design options used and, when there is advice, how much of it you had worked through, for
-example "14:32 · 4 advice (2 done)". The newest 10 are kept.
+example "10 Dec 14:32 · 4 advice (2 done)". The newest 10 are kept.
 
 Generate, Restore and Import JSON ask first when the diagram has something worth keeping: advice
 from a second opinion, changes you made by hand to a generated diagram, or a diagram you drew
-yourself. The warning says why it appears and names what is kept, for example: "You edited this
-diagram by hand. The current diagram, its 5 checks and 4 pieces of advice will be saved in
+yourself. The example diagram you see on first start counts as untouched and is replaced without asking. The warning says why it appears and names what is kept, for example: "This diagram has a
+second opinion. The current diagram, its 4 checks and 3 pieces of advice will be saved in
 Versions." Choose **Replace** to go on or **Cancel** to stop, and nothing changes. An untouched generated diagram or
 an empty canvas is replaced without asking.
 

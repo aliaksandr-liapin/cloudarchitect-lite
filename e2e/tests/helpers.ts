@@ -201,13 +201,18 @@ export async function generate(page: Page, prompt: string): Promise<void> {
   await page.getByPlaceholder('Describe your application').fill(prompt);
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
   const questions = page.getByRole('region', { name: 'Clarify before drawing' });
-  // A diagram with something to keep (the sample, a hand-drawn one, advice) asks first.
+  // A diagram with something to keep (hand edits, a hand-drawn one, advice) asks first; the
+  // untouched boot sample does not.
   const warning = page.getByRole('dialog').filter({ hasText: 'will be saved in Versions' });
   await expect(warning.or(questions).or(done)).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
   if (await warning.isVisible()) await warning.getByRole('button', { name: 'Replace' }).click();
   // The questions step appears only when the extraction found gaps.
   await expect(questions.or(done)).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
   if (await questions.isVisible()) {
+    // Two overlays must not stack: no second opinion while generation's questions are open.
+    await expect(
+      page.getByRole('banner').getByRole('button', { name: 'Get a second opinion' }),
+    ).toBeDisabled();
     // Hold the answer until the drawing state is checked: the questions close and the progress
     // shows in the middle of the canvas.
     let release = () => {};

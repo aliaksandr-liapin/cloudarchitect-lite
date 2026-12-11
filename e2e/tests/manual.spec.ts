@@ -117,11 +117,8 @@ test('generate', async () => {
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
   const questions = page.getByRole('region', { name: 'Clarify before drawing' });
   const done = page.getByRole('status').filter({ hasText: 'New diagram generated' });
-  // The sample on the canvas is worth keeping, so Generate asks first.
-  const warning = page.getByRole('dialog').filter({ hasText: 'will be saved in Versions' });
-  await expect(warning).toBeVisible();
-  await shotOf('replace-warning', warning, 4);
-  await warning.getByRole('button', { name: 'Replace' }).click();
+  // The untouched sample is replaced without asking.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(questions.or(done)).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
   if (await questions.isVisible()) {
     await shot('generate-questions');
@@ -268,6 +265,16 @@ test('versions, model, export, panel and theme', async () => {
   await openWindow(page, 'Versions');
   await shotOf('versions-window', page.getByRole('region', { name: 'Versions', exact: true }), 4);
   await closeWindows(page);
+
+  // Generate on a diagram with a second opinion asks first, and names what is kept.
+  await page.getByPlaceholder('Describe your application').fill(PROMPTS.anthropic[0]!);
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+  const warning = page.getByRole('dialog').filter({ hasText: 'will be saved in Versions' });
+  await expect(warning).toBeVisible();
+  await shotOf('replace-warning', warning, 4);
+  await warning.getByRole('button', { name: 'Cancel' }).click();
+  await expect(warning).toBeHidden();
+
   await openWindow(page, 'AI model');
   await shotOf('model-window', page.getByRole('region', { name: 'AI model', exact: true }), 4);
   await closeWindows(page);

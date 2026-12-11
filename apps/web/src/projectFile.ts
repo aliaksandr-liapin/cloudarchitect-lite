@@ -44,19 +44,24 @@ export function parseProjectFile(raw: unknown): { project: Project; versions: Fi
       typeof (v as { project?: unknown }).project === 'object' &&
       (v as { project?: unknown }).project !== null,
   );
-  const versions = entries
-    .sort(newestFirst)
-    .slice(0, MAX_VERSIONS)
-    .map((v) => ({
-      createdAt: v.createdAt,
-      label: typeof v.label === 'string' ? v.label : '',
-      project: migrateProject(v.project),
-    }));
+  const versions: FileVersion[] = [];
+  for (const v of entries.sort(newestFirst)) {
+    if (versions.length >= MAX_VERSIONS) break;
+    try {
+      versions.push({
+        createdAt: v.createdAt,
+        label: typeof v.label === 'string' ? v.label : '',
+        project: migrateProject(v.project),
+      });
+    } catch {
+      // A version that no longer reads is skipped; the rest of the file still imports.
+    }
+  }
   return { project, versions };
 }
 
 /**
- * Existing and incoming versions as one list under `projectId`: duplicates (same time and diagram)
+ * Existing and incoming versions as one list under `projectId`: duplicates (one version per createdAt)
  * dropped, newest first, at most MAX_VERSIONS.
  */
 export function mergeVersions(

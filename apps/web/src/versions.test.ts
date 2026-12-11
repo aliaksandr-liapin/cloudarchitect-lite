@@ -1,5 +1,10 @@
-import { samples } from '@cloudarchitect/catalog';
-import { graphContentHash, migrateProject, type Project } from '@cloudarchitect/domain';
+import { awsCatalog, samples } from '@cloudarchitect/catalog';
+import {
+  graphContentHash,
+  migrateProject,
+  validateProject,
+  type Project,
+} from '@cloudarchitect/domain';
 import { describe, expect, it } from 'vitest';
 import {
   MAX_VERSIONS,
@@ -65,48 +70,39 @@ describe('versionLabel', () => {
   it('formats time and toggles', () => {
     const at = new Date(2026, 9, 18, 14, 32);
     expect(versionLabel(at, { serverlessFirst: true, backups: true })).toBe(
-      '14:32 · Serverless-first, Backups',
+      '18 Oct 14:32 · Serverless-first, Backups',
     );
-    expect(versionLabel(at, {})).toBe('14:32');
+    expect(versionLabel(at, {})).toBe('18 Oct 14:32');
   });
 
   it('adds the advice summary', () => {
     const at = new Date(2026, 9, 18, 14, 32);
-    expect(versionLabel(at, {}, withAdvice(sample))).toBe('14:32 · 4 advice (2 done)');
-    expect(versionLabel(at, {}, sample)).toBe('14:32');
+    expect(versionLabel(at, {}, withAdvice(sample))).toBe('18 Oct 14:32 · 4 advice (2 done)');
+    expect(versionLabel(at, {}, sample)).toBe('18 Oct 14:32');
   });
 });
 
-const withChecks = (p: Project, n: number): Project => ({
-  ...p,
-  findings: Array.from({ length: n }, (_, i) => ({
-    id: `f${i}`,
-  })) as unknown as Project['findings'],
-});
+const checkCount = (p: Project) => validateProject(p, awsCatalog).length;
 
+/** The sample with one more node left unconnected, which adds checks. */
 describe('replaceWarning', () => {
-  it('names what will be kept', () => {
-    expect(replaceWarning(withAdvice(withChecks(sample, 5)))).toBe(
-      'The current diagram, its 5 checks and 4 pieces of advice will be saved in Versions.',
+  it('counts the checks the app computes, not stored findings', () => {
+    const n = checkCount(sample);
+    expect(n).toBeGreaterThan(1);
+    expect(sample.findings).toHaveLength(0);
+    expect(replaceWarning(withAdvice(sample))).toBe(
+      `The current diagram, its ${n} checks and 4 pieces of advice will be saved in Versions.`,
+    );
+    expect(replaceWarning(sample)).toBe(
+      `The current diagram and its ${n} checks will be saved in Versions.`,
     );
   });
-  it('uses singulars and omits advice when there is none', () => {
-    expect(replaceWarning(withChecks(sample, 1))).toBe(
-      'The current diagram and its 1 check will be saved in Versions.',
-    );
-    expect(replaceWarning(withAdvice(withChecks(sample, 2), ['a1']))).toBe(
-      'The current diagram, its 2 checks and 1 piece of advice will be saved in Versions.',
-    );
-  });
-});
-
-describe('replaceWarning without checks', () => {
-  it('omits the checks part when there are none', () => {
-    expect(replaceWarning(withAdvice(withChecks(sample, 0)))).toBe(
-      'The current diagram and its 4 pieces of advice will be saved in Versions.',
-    );
-    expect(replaceWarning(withChecks(sample, 0))).toBe(
-      'The current diagram will be saved in Versions.',
+  it('uses singulars and omits parts that are empty', () => {
+    const empty: Project = { ...sample, nodes: [], edges: [], containers: [], requirements: [] };
+    expect(checkCount(empty)).toBe(0);
+    expect(replaceWarning(empty)).toBe('The current diagram will be saved in Versions.');
+    expect(replaceWarning(withAdvice(empty, ['a1']))).toBe(
+      'The current diagram and its 1 piece of advice will be saved in Versions.',
     );
   });
 });
@@ -119,9 +115,25 @@ describe('replaceMessage', () => {
     };
     expect(replaceMessage(edited)).toMatch(/^You edited this diagram by hand\. The current/);
     expect(replaceMessage(sample)).toMatch(/^This diagram was drawn by hand\. The current/);
+    // Answering second-opinion questions edits the diagram; the second opinion is still the reason.
+    const answered = withAdvice(edited);
+    expect(replaceMessage(answered)).toMatch(/^This diagram has a second opinion\. The current/);
+    expect(replaceMessage(withAdvice(sample))).toMatch(/^This diagram has a second opinion\./);
     expect(replaceMessage(withAdvice(generated()))).toMatch(
       /^This diagram has a second opinion\. The current/,
     );
+  });
+});
+
+describe('replaceDecision for the boot sample', () => {
+  it('replaces the untouched sample without asking', () => {
+    expect(replaceDecision(sample)).toBe('replace');
+    expect(replaceDecision(migrateProject(samples.myblog))).toBe('replace');
+  });
+  it('still asks once the sample is edited or has a second opinion', () => {
+    const edited = { ...sample, nodes: sample.nodes.map((n, i) => (i ? n : { ...n, label: 'x' })) };
+    expect(replaceDecision(edited)).toBe('confirm');
+    expect(replaceDecision(withAdvice(sample))).toBe('confirm');
   });
 });
 
@@ -155,7 +167,8 @@ describe('replaceDecision', () => {
   });
 
   it('asks to confirm for a non-empty hand-drawn diagram', () => {
-    expect(replaceDecision(sample)).toBe('confirm');
+    const drawn = { ...sample, nodes: sample.nodes.slice(1) };
+    expect(replaceDecision(drawn)).toBe('confirm');
   });
 
   it('replaces an untouched generated diagram without asking', () => {

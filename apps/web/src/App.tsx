@@ -490,9 +490,9 @@ export function App() {
       );
     }).catch(showError);
 
-  const showError = (err: unknown) => {
+  const showError = (err: unknown, context?: 'review') => {
     if (errorCode(err) === 'setup_required') setSetupPending(true);
-    setError(errorMessage(err));
+    setError(errorMessage(err, context));
   };
 
   /**
@@ -883,7 +883,7 @@ export function App() {
       if (ac.signal.aborted) return undefined; // cancelReview() already reported it
       if (err instanceof ApiError && err.code === 'client_closed')
         setToast({ text: REVIEW_CANCELLED });
-      else showError(err);
+      else showError(err, 'review');
       return undefined;
     } finally {
       if (reviewAbortRef.current === ac) {
@@ -1327,7 +1327,12 @@ export function App() {
         />
         {!DEMO && (
           <button
-            disabled={busy || reviewQuestions !== undefined || Boolean(opinionUnavailable)}
+            disabled={
+              busy ||
+              clarify !== undefined ||
+              reviewQuestions !== undefined ||
+              Boolean(opinionUnavailable)
+            }
             title={
               opinionUnavailable ?? 'AI advice specific to this app, based on its requirements'
             }
