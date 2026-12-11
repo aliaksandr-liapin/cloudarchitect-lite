@@ -62,17 +62,24 @@ const RESERVED_ID = /^[CT]-/;
 
 type RawExtraction = z.infer<typeof Extraction>;
 
-/** Trims, truncates and drops suggestions so every kept question parses as a domain `Question`. */
-function normaliseQuestion(q: RawExtraction['questions'][number]): Question | null {
-  const suggestions = q.suggestions
-    .map((x) => x.trim().slice(0, MAX_SUGGESTION_CHARS))
-    .filter(Boolean)
-    .slice(0, MAX_SUGGESTIONS);
-  const parsed = Question.safeParse({
+/**
+ * Trims and truncates a raw question's text and suggestions (dropping empty and extra ones) to the
+ * limits shared by `Question` and `ReviewQuestion`. The caller parses the result with its schema.
+ */
+export function trimQuestion(q: { topic: string; text: string; suggestions: string[] }) {
+  return {
     topic: q.topic,
     text: q.text.trim().slice(0, MAX_QUESTION_CHARS),
-    suggestions,
-  });
+    suggestions: q.suggestions
+      .map((x) => x.trim().slice(0, MAX_SUGGESTION_CHARS))
+      .filter(Boolean)
+      .slice(0, MAX_SUGGESTIONS),
+  };
+}
+
+/** Trims, truncates and drops suggestions so every kept question parses as a domain `Question`. */
+function normaliseQuestion(q: RawExtraction['questions'][number]): Question | null {
+  const parsed = Question.safeParse(trimQuestion(q));
   return parsed.success ? parsed.data : null;
 }
 
