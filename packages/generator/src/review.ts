@@ -83,7 +83,7 @@ export function reviewSchema(mode: ReviewMode, mustAsk = false) {
   if (mustAsk) {
     return z.object({
       kind: z.enum(['questions']),
-      questions: z.array(RawQuestionSchema).min(1).max(MAX_REVIEW_QUESTIONS),
+      questions: z.array(RawQuestionSchema).describe(`1 to ${MAX_REVIEW_QUESTIONS} questions`),
     });
   }
   if (mode === 'advice-only') {

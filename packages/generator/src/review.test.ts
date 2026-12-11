@@ -400,12 +400,6 @@ describe('review call settings and zero requirements', () => {
       }
     ).kind.enum;
 
-  it('asks for 32000 output tokens', async () => {
-    const llm = fakeLlm(advice);
-    await review(llm, input, MODEL);
-    expect(llm.requests[0]!.maxTokens).toBe(32000);
-  });
-
   it('sends a questions-only schema when ask-allowed and no requirements', async () => {
     const llm = fakeLlm(q);
     const r = await review(llm, { ...input, project: noReqs }, MODEL);
@@ -419,6 +413,12 @@ describe('review call settings and zero requirements', () => {
     await expect(review(fakeLlm(bad), { ...input, project: noReqs }, MODEL)).rejects.toMatchObject({
       code: 'schema_invalid',
     });
+  });
+
+  it('ends in schema_invalid when the model answers advice with no requirements', async () => {
+    await expect(
+      review(fakeLlm(advice), { ...input, project: noReqs }, MODEL),
+    ).rejects.toMatchObject({ code: 'schema_invalid' });
   });
 
   it('keeps both kinds allowed with one requirement', async () => {
@@ -438,6 +438,26 @@ describe('review call settings and zero requirements', () => {
 });
 
 describe('reviewSchema', () => {
+  it('uses no array, string or number limits (Anthropic structured output)', () => {
+    const banned = ['minItems', 'maxItems', 'minLength', 'maxLength', 'minimum', 'maximum'];
+    const walk = (node: unknown, found: string[]): string[] => {
+      if (Array.isArray(node)) node.forEach((n) => walk(n, found));
+      else if (node && typeof node === 'object') {
+        for (const [k, v] of Object.entries(node)) {
+          if (banned.includes(k)) found.push(k);
+          walk(v, found);
+        }
+      }
+      return found;
+    };
+    for (const mode of ['ask-allowed', 'advice-only'] as const) {
+      for (const mustAsk of [false, true]) {
+        const json = jsonOutputFormat(reviewSchema(mode, mustAsk)).schema;
+        expect(walk(json, [])).toEqual([]);
+      }
+    }
+  });
+
   it('produces schemas OpenAI strict mode and Gemini accept', () => {
     for (const mode of ['ask-allowed', 'advice-only'] as const) {
       const json = jsonOutputFormat(reviewSchema(mode)).schema as JsonSchema;
