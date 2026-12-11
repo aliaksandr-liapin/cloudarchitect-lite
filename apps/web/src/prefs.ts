@@ -55,3 +55,10 @@ export function readSavedPanelWidth(): number | undefined {
 export function toolbarPanelWidth(windowWidth: number, toolbarLeft: number): number {
   return clampPanelWidth(Math.min(windowWidth - toolbarLeft, PANEL_DEFAULT_MAX), windowWidth);
 }
+
+export const EXPORT_HISTORY_KEY = 'cloudarchitect.exportHistory';
+
+/** Whether JSON export includes the version history: on unless the user switched it off. */
+export function readExportHistory(): boolean {
+  return readPref<boolean>(EXPORT_HISTORY_KEY, (raw) => (raw === 'off' ? false : undefined), true);
+}

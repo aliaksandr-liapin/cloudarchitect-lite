@@ -199,3 +199,51 @@ test('regenerate warns and keeps advice in Versions', async () => {
   await expect(canvas(page).locator('.advice-mark').first()).toBeVisible();
   await closeWindows(page);
 });
+
+test('export with history and import restores versions', async () => {
+  const count = async () =>
+    Number(
+      (await page.getByRole('button', { name: /^Versions \(\d+\)$/ }).textContent())!.match(
+        /\d+/,
+      )![0],
+    );
+  const before = await count();
+  expect(before).toBeGreaterThan(0);
+
+  const withHistory = JSON.parse((await download(page, 'JSON project')).toString());
+  expect(withHistory.versions).toHaveLength(before);
+
+  // Unchecked, the file is the plain project; the choice is remembered.
+  await page.getByText('Export', { exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Include version history' }).uncheck();
+  await page.keyboard.press('Escape');
+  const plain = JSON.parse((await download(page, 'JSON project')).toString());
+  expect(plain).not.toHaveProperty('versions');
+  await page.getByText('Export', { exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Include version history' }).check();
+  await page.keyboard.press('Escape');
+
+  // Clear the stored versions, then import the file: the history comes back.
+  await page.evaluate(`new Promise((resolve, reject) => {
+    const req = indexedDB.open('cloudarchitect');
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const t = req.result.transaction('versions', 'readwrite');
+      t.objectStore('versions').clear();
+      t.oncomplete = () => resolve();
+      t.onerror = () => reject(t.error);
+    };
+  })`);
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'export.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(withHistory)),
+  });
+  const warning = page.getByRole('dialog').filter({ hasText: 'will be saved in Versions' });
+  await warning.getByRole('button', { name: 'Replace' }).click();
+  await expect(warning).toBeHidden();
+  // The current diagram is kept as one more version, so the count is the file's plus one (capped at 10).
+  await expect(page.getByRole('button', { name: /^Versions \(\d+\)$/ })).toHaveText(
+    `Versions (${Math.min(before + 1, 10)})`,
+  );
+});

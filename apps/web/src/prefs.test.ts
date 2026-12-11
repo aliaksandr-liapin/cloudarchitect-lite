@@ -4,6 +4,7 @@ import {
   maxPanelWidth,
   PANEL_DEFAULT_MAX,
   PANEL_MIN,
+  readExportHistory,
   readPref,
   readSavedPanelWidth,
   readTheme,
@@ -68,4 +69,15 @@ describe('toolbarPanelWidth', () => {
   });
   it('readSavedPanelWidth is undefined when nothing is saved', () =>
     expect(readSavedPanelWidth()).toBeUndefined());
+});
+
+describe('readExportHistory', () => {
+  it('is on by default and off only when saved as off', () => {
+    vi.stubGlobal('localStorage', { getItem: () => null });
+    expect(readExportHistory()).toBe(true);
+    vi.stubGlobal('localStorage', { getItem: () => 'off' });
+    expect(readExportHistory()).toBe(false);
+    vi.stubGlobal('localStorage', throwing);
+    expect(readExportHistory()).toBe(true);
+  });
 });

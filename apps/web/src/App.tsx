@@ -117,11 +117,14 @@ import {
   PANEL_DEFAULT,
   readSavedPanelWidth,
   toolbarPanelWidth,
+  readExportHistory,
   readTheme,
+  EXPORT_HISTORY_KEY,
   THEME_KEY,
   writePref,
   type Theme,
 } from './prefs';
+import { storeImportedVersions } from './projectFile';
 import { findingMarks } from './findingMarks';
 import { adviceMarks } from './adviceMarks';
 import { applyAnswers, applyOpinion, replaceWithGenerated } from './secondOpinion';
@@ -203,6 +206,7 @@ export function App() {
   const [versions, setVersions] = useState<ProjectVersion[]>([]);
   const [toast, setToast] = useState<Toast>();
   const [theme, setTheme] = useState<Theme>(readTheme);
+  const [exportHistory, setExportHistory] = useState(readExportHistory);
   const [panelWidth, setPanelWidth] = useState(() => readSavedPanelWidth() ?? PANEL_DEFAULT);
   const barActions = useRef<HTMLDivElement>(null);
   // Until the user drags the column, line its left edge up with the toolbar's right-hand group.
@@ -1431,12 +1435,30 @@ export function App() {
               <button
                 disabled={!project}
                 onClick={() => {
-                  if (project) downloadJson(project);
+                  if (project)
+                    void (
+                      exportHistory
+                        ? versionStore()
+                            .list(project.projectId)
+                            .catch(() => [])
+                        : Promise.resolve(undefined)
+                    ).then((history) => downloadJson(project, history));
                   if (exportMenu.current) exportMenu.current.open = false;
                 }}
               >
                 JSON project
               </button>
+              <label className="menu-check">
+                <input
+                  type="checkbox"
+                  checked={exportHistory}
+                  onChange={(e) => {
+                    setExportHistory(e.target.checked);
+                    writePref(EXPORT_HISTORY_KEY, e.target.checked ? 'on' : 'off');
+                  }}
+                />
+                Include version history
+              </label>
             </div>
           </details>
           <button
@@ -1468,7 +1490,7 @@ export function App() {
               const file = e.target.files?.[0];
               if (file)
                 readJsonFile(file).then(
-                  (p) =>
+                  ({ project: p, versions: incoming }) =>
                     exclusive(async () => {
                       const current = projectRef.current;
                       if (!(await confirmReplace(current, replaceUi))) return;
@@ -1485,6 +1507,15 @@ export function App() {
                         false,
                         { recover: true, fit: true },
                       );
+                      const id = current?.projectId ?? p.projectId;
+                      if (incoming.length > 0) {
+                        await storeImportedVersions(versionStore(), incoming, id).catch(() =>
+                          setError(
+                            'The project was imported, but its version history could not be saved.',
+                          ),
+                        );
+                        await refreshVersions(id);
+                      }
                     }).catch(showError),
                   (err: Error) => setError(err.message),
                 );

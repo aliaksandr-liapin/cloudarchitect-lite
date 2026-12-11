@@ -273,7 +273,7 @@ test('versions, model, export, panel and theme', async () => {
   await closeWindows(page);
 
   await page.getByText('Export', { exact: true }).click();
-  await shotOf('export-menu', page.locator('.menu'), 60);
+  await shotOf('export-menu', page.locator('.menu-items'), 40);
   await page.keyboard.press('Escape');
 
   await shotOf('toolbar', page.getByRole('banner'), 0);

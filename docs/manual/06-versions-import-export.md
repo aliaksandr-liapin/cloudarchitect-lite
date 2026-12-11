@@ -30,8 +30,13 @@ an empty canvas is replaced without asking.
 **Export** in the toolbar offers:
 
 - **PNG image** and **SVG image** of the diagram, for documents and slides;
-- **JSON project**: the whole project (diagram, requirements, settings), which you can import
-  later.
+- **JSON project**: the whole project (diagram, requirements, settings, second-opinion advice),
+  which you can import later;
+- **Include version history** (a checkbox in the menu, on by default and remembered): adds your
+  Versions to the JSON file, so a backup or a move to another computer brings the history too.
+
+Versions are past designs with their advice and notes. Uncheck **Include version history** before
+you share a file with someone else.
 
 ![The Export menu](images/export-menu.png)
 
@@ -40,4 +45,5 @@ an empty canvas is replaced without asking.
 **Import JSON** (the arrow-into-a-tray button in the toolbar) opens a project exported earlier, from this or another computer. Projects from
 older versions are upgraded automatically. Import replaces the diagram on screen (with the same warning when the
 diagram has something worth keeping); the diagram it replaces is kept in Versions first, so you can
-restore it.
+restore it. When the file contains a version history, Import adds those versions to the ones you have
+(a version you already have is not added twice; the newest 10 are kept).

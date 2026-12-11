@@ -1,4 +1,6 @@
 import { migrateProject, type Project } from '@cloudarchitect/domain';
+import { parseProjectFile, toProjectFile } from './projectFile';
+import type { ProjectVersion } from './versions';
 
 /** Local project persistence in IndexedDB (FR-010). Browser storage can be evicted, so the UI also offers JSON export. */
 const DB_NAME = 'cloudarchitect';
@@ -99,13 +101,14 @@ export function downloadBlob(blob: Blob, fileName: string) {
   }
 }
 
-export function downloadJson(p: Project) {
+/** `versions` adds the history to the file; leave it out for the plain project. */
+export function downloadJson(p: Project, versions?: ProjectVersion[]) {
   downloadBlob(
-    new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' }),
+    new Blob([JSON.stringify(toProjectFile(p, versions), null, 2)], { type: 'application/json' }),
     `${fileBaseName(p.name)}.json`,
   );
 }
 
-export async function readJsonFile(file: File): Promise<Project> {
-  return migrateProject(JSON.parse(await file.text()));
+export async function readJsonFile(file: File): Promise<ReturnType<typeof parseProjectFile>> {
+  return parseProjectFile(JSON.parse(await file.text()));
 }

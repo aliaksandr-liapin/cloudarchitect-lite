@@ -1227,6 +1227,15 @@ dialog.confirm::backdrop {
   opacity: 0.5;
   cursor: not-allowed;
 }
+.menu-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 2px;
+  font-size: 0.9em;
+  white-space: nowrap;
+  cursor: pointer;
+}
 .provider-cards {
   display: grid;
   gap: 12px;
