@@ -10,6 +10,7 @@ import type { LlmClient } from '@cloudarchitect/generator';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import { SetupService } from './setup.js';
 import { MemorySpendStore } from './store.js';
 
 const usage = { input: 3000, output: 900, cacheWrite: 0, cacheRead: 0 };
@@ -44,20 +45,31 @@ const adviceReply = {
   resolvedAdviceIds: [],
 };
 
-function setup(reply: unknown = adviceReply, text?: string, env: Record<string, string> = {}) {
+function setup(
+  reply: unknown = adviceReply,
+  text?: string,
+  env: Record<string, string> = {},
+  withSetup?: SetupService,
+) {
   const store = new MemorySpendStore();
   const logs: Record<string, unknown>[] = [];
-  const llm: LlmClient = async () => ({
-    text: text ?? JSON.stringify(reply),
-    usage,
-    stopReason: 'end_turn',
+  let calls = 0;
+  const llm: LlmClient = async () => (
+    calls++,
+    {
+      text: text ?? JSON.stringify(reply),
+      usage,
+      stopReason: 'end_turn',
+    }
+  );
+  const config = loadConfig({
+    CLIENT_KEY_SALT: 'test-salt-0123456789',
+    ANTHROPIC_API_KEY: 'sk-ant-test-not-a-real-key',
+    ...env,
   });
   const app = createApp({
-    config: loadConfig({
-      CLIENT_KEY_SALT: 'test-salt-0123456789',
-      ANTHROPIC_API_KEY: 'sk-ant-test-not-a-real-key',
-      ...env,
-    }),
+    config: withSetup ? () => withSetup.config() : config,
+    setup: withSetup,
     store,
     log: (e) => logs.push(e),
     llm: (_p: Provider) => llm,
@@ -69,7 +81,7 @@ function setup(reply: unknown = adviceReply, text?: string, env: Record<string, 
       headers: { 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.7' },
       body: JSON.stringify(body),
     });
-  return { post, store, logs };
+  return { post, store, logs, calls: () => calls };
 }
 
 type Opinion = {
@@ -161,5 +173,55 @@ describe('/api/ai/review', () => {
     const res = await setup(null, 'not json').post({ project: bookstore, mode: 'advice-only' });
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'generation_failed' });
+  });
+
+  const outcomes = (s: ReturnType<typeof setup>) =>
+    s.logs.filter((l) => l.event === 'ai_review').map((l) => l.outcome);
+  const valid = { project: bookstore, mode: 'advice-only' };
+
+  it('returns ai_unavailable once a daily or monthly spending limit is reached', async () => {
+    for (const env of [{ DAILY_BUDGET_MICRO_USD: '100' }, { MONTHLY_BUDGET_MICRO_USD: '100' }]) {
+      const s = setup(undefined, undefined, env);
+      await s.store.addSpend(100);
+      const res = await s.post(valid);
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ error: 'ai_unavailable' });
+      expect(s.calls()).toBe(0);
+      expect(outcomes(s)).toEqual(['ai_unavailable']);
+    }
+  });
+
+  it('returns setup_required without an API key', async () => {
+    const s = setup(undefined, undefined, { ANTHROPIC_API_KEY: '' });
+    const res = await s.post(valid);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: 'setup_required' });
+    expect(s.calls()).toBe(0);
+    expect(outcomes(s)).toEqual(['setup_required']);
+  });
+
+  it('returns setup_required when setup is not completed', async () => {
+    const service = new SetupService({
+      env: {},
+      persistence: { read: () => ({}), write: () => undefined },
+      setupCode: 'c',
+      generateSalt: () => 'unused-salt-0123456789',
+    });
+    expect(service.status().configured).toBe(false);
+    const s = setup(undefined, undefined, {}, service);
+    const res = await s.post(valid);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: 'setup_required' });
+    expect(s.calls()).toBe(0);
+    expect(outcomes(s)).toEqual(['setup_required']);
+  });
+
+  it('returns setup_required when no enabled model has a key and none is requested', async () => {
+    const s = setup(undefined, undefined, { AI_MODELS: 'gpt-luna', DEFAULT_MODEL: 'gpt-luna' });
+    const res = await s.post(valid);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: 'setup_required' });
+    expect(s.calls()).toBe(0);
+    expect(outcomes(s)).toEqual(['setup_required']);
   });
 });

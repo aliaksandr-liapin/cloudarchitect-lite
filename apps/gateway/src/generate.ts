@@ -32,10 +32,10 @@ import {
   type OperationState,
 } from './operation-token.js';
 
-/** Fields of a verified token the route relies on; the token itself only shape-checks the binding fields. */
 /** Kept so existing imports of the generate dependencies keep working. */
 export type GenerateDeps = AiDeps;
 
+/** Fields of a verified token the route relies on; the token itself only shape-checks the binding fields. */
 const TokenState = z.object({
   model: ModelChoice,
   toggles: DesignToggles,
