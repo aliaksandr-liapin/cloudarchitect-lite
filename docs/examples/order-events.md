@@ -37,7 +37,7 @@ Added by the AI, marked as inferred for you to review (7):
 - Consumers must be idempotent since queues deliver at least once
 - Order data encrypted at rest and backed up
 
-## Findings
+## Checks
 
 None: all 26 rules pass.
 

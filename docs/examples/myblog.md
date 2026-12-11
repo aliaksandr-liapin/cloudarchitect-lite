@@ -45,7 +45,7 @@ Added by the AI, marked as inferred for you to review (8):
 - Monitor the system with logs, metrics and alarms
 - Data stores are encrypted at rest and DynamoDB has point-in-time recovery
 
-## Findings
+## Checks
 
 None: all 26 rules pass.
 

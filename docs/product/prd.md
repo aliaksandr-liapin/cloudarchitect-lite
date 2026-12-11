@@ -18,7 +18,7 @@ Let users, without signing up and without knowing any diagram format, turn a des
 4. Receive a structured architecture graph → canvas with original AWS icons, containers (Region / VPC / subnet) and connections.
 5. Click a component or edge → see purpose, interaction, rationale, source/verification and relevant requirements.
 6. Correct the diagram manually or with an available AI command.
-7. Run **Validate** → see rule-based findings on canvas elements and requirement coverage. Optionally run **Review** (AI advisory findings, separate from rule findings; FR-021).
+7. Run **Validate** → see rule-based checks on canvas elements and requirement coverage. Optionally ask for a **second opinion** (AI advice, separate from the checks; FR-021).
 8. Save the project in the browser or as JSON; export PNG/SVG.
 9. AI runs on the user's own key through their own gateway; without a key, or when a spending limit is reached, continue manually.
 
@@ -53,10 +53,10 @@ Let users, without signing up and without knowing any diagram format, turn a des
 | FR-017 | Draw.io export | P1 | The diagram opens and is editable in diagrams.net, including containers; verified on reference scenarios. |
 | FR-018 | English interface | P0 | Core interface and error texts in English; the i18n architecture is ready for more languages. |
 | FR-019 | **Containers / groups** | P0 | The model supports nested containers `aws-cloud` → `region` → `vpc` → `availability-zone` → `subnet` (public/private) and logical groups. VPC and subnet are containers, not ordinary nodes. A node belongs to ≤ 1 container; containers are displayed, move together with their contents, and take part in layout and export. Global services (CloudFront, Route 53, IAM) sit outside the region. |
-| FR-020 | **Out-of-catalog services** | P0 | If a requirement needs a service outside the catalog, AI returns it as `unresolved` (name + rationale) instead of substituting the nearest known service. On the canvas it is a generic node labelled *Not in verified catalog*; validation reports an info finding. The user can replace it with a catalog service. |
-| FR-021 | **Second opinion** | P0 | The **Review** button gives a second opinion on the *current* design (generated or hand-edited): app-specific advice on cost, reliability, security, operations and fit. When facts that would change the advice are missing, it first asks up to three short questions (each can be skipped). Every item must rest on at least one requirement or one verified AWS fact; items without such a basis are discarded, and documentation links come only from the verified catalog. Advice is kept as project history (open, done or dismissed, with an optional note) and never marked verified. It is separate from rule findings. |
+| FR-020 | **Out-of-catalog services** | P0 | If a requirement needs a service outside the catalog, AI returns it as `unresolved` (name + rationale) instead of substituting the nearest known service. On the canvas it is a generic node labelled *Not in verified catalog*; validation reports an info check. The user can replace it with a catalog service. |
+| FR-021 | **Second opinion** | P0 | The **Get a second opinion** toolbar button gives a second opinion on the *current* design (generated or hand-edited): app-specific advice on cost, reliability, security, operations and fit. When facts that would change the advice are missing, it first asks up to three short questions (each can be skipped). Every item must rest on at least one requirement or one verified AWS fact; items without such a basis are discarded, and documentation links come only from the verified catalog. Advice is kept as project history (open, done or dismissed, with an optional note) and never marked verified. It is separate from rule findings. |
 | FR-022 | Ask about the design | P1 | A question in the context of the selected node/edge/project (e.g. "OAC vs Transfer Acceleration?") answered from the catalog with documentation links. |
-| FR-023 | Mermaid export | P1 | Export the graph as a Mermaid flowchart with a subgraph per container; no icon references required. |
+| FR-023 | Mermaid export (done in 0.5) | P1 | Export the graph as a Mermaid flowchart with a subgraph per container; no icon references required. |
 | FR-024 | Cost transparency | P0 | Before an operation, the UI shows exactly what will be sent to the AI provider, and explains when AI is unavailable (no key configured, or a spending limit reached). (Credits and the kill switch dropped 2026-10-26.) |
 | FR-025 | Clarification round | P0 | If extraction returns critical open questions, the user answers or skips them; generation uses the answers within the **same** operation. At most one round per operation. |
 | FR-026 | Model choice with measured benchmark | P0 | The user picks Claude Haiku 5.5 or Sonnet 5.5 for AI operations. The UI shows each model's measured blind-review score, automated pass rate, critical-defect rate, cost per generation and latency (ADR-0011). Models the instance does not enable (`AI_MODELS`) are marked as not enabled; requesting one returns `403 model_not_enabled`, and the user enables it by re-running setup. |
@@ -130,7 +130,7 @@ See FR-019. Minimal contract: `Container { id, kind: 'aws-cloud' | 'region' | 'v
 
 ## 11. Initial validation rule set (MVP)
 
-Rule findings are deterministic and versioned; advisory findings (FR-021) are a separate class.
+Rule checks are deterministic and versioned; advice (FR-021) is a separate class.
 
 | Rule | Condition | Severity |
 |---|---|---|
@@ -228,14 +228,14 @@ A **critical defect** is any 0, or any incorrect technical statement that would 
 - Generate a justified architecture: S3 + CloudFront (static), API Gateway + Lambda (dynamic), a suitable data store, SES for email, S3 event → Lambda for thumbnails.
 - Model CloudFront OAC correctly as configuration on the CloudFront → S3 connection; do not confuse it with S3 Transfer Acceleration (which speeds up **uploads** to S3) — covered in FR-007/FR-008 details.
 - The welcome-email requirement traces to SES (VR-012 does not fire).
-- Missing auth/upload security, error handling and observability are shown as findings or open questions (VR-003, VR-004, VR-007, VR-011).
+- Missing auth/upload security, error handling and observability are shown as checks or open questions (VR-003, VR-004, VR-007, VR-011).
 - DAX is **not** added without a microsecond-latency requirement.
 
-**Expected behavior — Review (FR-021) and Validate:**
+**Expected behavior — Second opinion (FR-021) and Validate:**
 
 - If the user adds DAX in front of DynamoDB manually or via AI Edit without a matching requirement, VR-006 raises a warning and Review explains the cost/design trade-off.
-- Review asks questions first only when a missing fact (for example traffic or user scale) would change the advice; skipped questions are not asked again, and the advice says what it could not judge.
-- Each advice item cites the requirements or verified facts it rests on; an item with neither is dropped, even when the project has no requirements. Advice never repeats a rule finding or earlier advice, including dismissed advice.
+- Review asks questions first only when a missing fact (for example traffic or user scale) would change the advice; skipped questions are not asked again within one second opinion, and the advice says what it could not judge.
+- Each advice item cites the requirements or verified facts it rests on; an item with neither is dropped, even when the project has no requirements. Advice never repeats a rule check or earlier advice, including dismissed advice.
 - Advice stays in the project as history, is never marked verified, and goes stale when what it cites changes.
 
 **Expected behavior — Ask (FR-022, P1):**
@@ -252,7 +252,7 @@ No single topology is mandatory; the reviewer scores against the §14 rubric.
 - US-02: As a user I can inspect and edit extracted requirements and answer clarifying questions.
 - US-03: As a user I can understand why a service/connection was selected.
 - US-04: As a user I can move/add/delete nodes, edges and containers.
-- US-05: As a user I can see validation findings attached to canvas elements.
+- US-05: As a user I can see validation checks attached to canvas elements.
 - US-06: As a user I can save locally and export without creating an account.
 - US-07: As a user I can run AI with my own key (originally "switch from free credits", dropped 2026-10-26).
 - US-08: As a maintainer I can update provider data without breaking projects.

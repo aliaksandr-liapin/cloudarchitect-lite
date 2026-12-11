@@ -12,7 +12,16 @@ const ERROR_MESSAGES: Record<string, string> = {
   rate_limited: 'Too many requests — wait a minute and try again.',
   operation_expired: 'The questions expired. Generate again.',
   invalid_operation: 'These questions are no longer valid — generate again.',
+  payload_too_large:
+    'This project is too large to send (256 KB limit). Export it, or generate a new design to start a fresh history.',
+  invalid_request:
+    'The request was not valid. Reload the page; if it keeps happening, export your project and report it.',
   catalog_mismatch: 'Reload the page to get the latest service catalog.',
+};
+/** Where an error is shown: a second opinion words generation failures for itself. */
+const REVIEW_MESSAGES: Record<string, string> = {
+  generation_failed: 'Second opinion failed. Try again.',
+  provider_error: 'Second opinion failed. Try again.',
 };
 const GENERIC_ERROR = 'Something went wrong — try again';
 
@@ -21,10 +30,15 @@ const TRANSIENT = new Set(['provider_error', 'generation_failed', 'rate_limited'
 
 export const errorCode = (err: unknown) => (err instanceof ApiError ? err.code : undefined);
 
-export function errorMessage(err: unknown): string {
+export function errorMessage(err: unknown, context?: 'review'): string {
   if (err instanceof LayoutError) return err.message;
   const code = errorCode(err);
-  return (code && ERROR_MESSAGES[code]) ?? GENERIC_ERROR;
+  if (!code) return GENERIC_ERROR;
+  return (
+    (context === 'review' ? REVIEW_MESSAGES[code] : undefined) ??
+    ERROR_MESSAGES[code] ??
+    GENERIC_ERROR
+  );
 }
 
 /** A retry can succeed: a transient gateway error, or the request never reached it (network). */

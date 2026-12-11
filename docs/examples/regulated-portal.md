@@ -45,7 +45,7 @@ Added by the AI, marked as inferred for you to review (10):
 - Monitoring and alarms on application, WAF and audit-log health
 - Private containers need outbound access to AWS APIs and image pulls without public exposure
 
-## Findings
+## Checks
 
 2 from the 26 rules ([what they check](../manual/05-checks.md#the-rules)):
 

@@ -4,7 +4,12 @@
  * and the design still arrives. Then a second opinion on the last design, with the hand-written
  * replies of fixtures/review.json.
  */
+import { readdirSync, readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { awsCatalog } from '@cloudarchitect/catalog';
+import { migrateProject, Project } from '@cloudarchitect/domain';
+import { toMermaid } from '../../apps/web/src/mermaid.ts';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { FAKE_KEYS, startStack, type Stack } from '../src/stack.ts';
 import { PROMPTS } from '../src/prompts.ts';
@@ -150,12 +155,22 @@ test('second opinion: questions, answers, advice, dismiss, undo keeps advice', a
 
 test('regenerate warns and keeps advice in Versions', async () => {
   await selectModel(page, MODEL_LABEL.anthropic);
+  // An unconnected queue added by hand brings checks; the warning counts the ones the Checks
+  // button shows.
+  await openWindow(page, 'Add');
+  await page.getByRole('searchbox', { name: 'Search services' }).fill('sqs');
+  await page.getByRole('button', { name: 'Add Amazon SQS', exact: true }).click();
+  await closeWindows(page);
+  const checksLabel = await page.getByRole('button', { name: /^Checks \(\d+\)$/ }).textContent();
+  const checks = Number(/\d+/.exec(checksLabel!)![0]);
+  expect(checks).toBeGreaterThan(0);
   await page.getByPlaceholder('Describe your application').fill(PROMPTS.anthropic[0]);
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
 
   const dialog = page.getByRole('dialog');
+  const counted = checks === 1 ? '1 check' : `${checks} checks`;
   await expect(dialog).toContainText(
-    /^This diagram has a second opinion\. The current diagram.* 3 pieces of advice will be saved in Versions\./,
+    `This diagram has a second opinion. The current diagram, its ${counted} and 3 pieces of advice will be saved in Versions.`,
   );
   await dialog.getByRole('button', { name: 'Replace' }).click();
 
@@ -246,4 +261,88 @@ test('export with history and import restores versions', async () => {
   await expect(page.getByRole('button', { name: /^Versions \(\d+\)$/ })).toHaveText(
     `Versions (${Math.min(before + 1, 10)})`,
   );
+});
+
+/** Mermaid's own parser, loaded into a blank page (the app does not ship Mermaid). */
+async function mermaidParses(texts: string[]): Promise<string[]> {
+  const blank = await page.context().newPage();
+  try {
+    await blank.addScriptTag({
+      path: fileURLToPath(
+        new URL('../../apps/web/node_modules/mermaid/dist/mermaid.min.js', import.meta.url),
+      ),
+    });
+    return await blank.evaluate(async (all) => {
+      const failures: string[] = [];
+      for (const t of all) {
+        try {
+          await (
+            globalThis as unknown as { mermaid: { parse(t: string): Promise<unknown> } }
+          ).mermaid.parse(t);
+        } catch (e) {
+          failures.push(String(e));
+        }
+      }
+      return failures;
+    }, texts);
+  } finally {
+    await blank.close();
+  }
+}
+
+test('Mermaid export downloads a .mmd that Mermaid parses', async () => {
+  await page.getByText('Export', { exact: true }).click();
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Mermaid (.mmd)' }).click(),
+  ]);
+  expect(file.suggestedFilename()).toMatch(/\.mmd$/);
+  const text = readFileSync((await file.path())!, 'utf8');
+  expect(text.startsWith('flowchart LR\n')).toBe(true);
+  expect(text).toContain('subgraph');
+  expect(await mermaidParses([text])).toEqual([]);
+});
+
+test('Mermaid parses escaped labels and every gallery example', async () => {
+  const nasty = 'Say "hi" [x] | y # z ; w\nnext (a) {b}';
+  const svc = awsCatalog.services[0]!.id;
+  const hard = Project.parse({
+    schemaVersion: '1.5.0',
+    projectId: 'p',
+    name: 'P',
+    revision: 0,
+    providerContext: ['aws'],
+    catalogSnapshot: { aws: awsCatalog.manifest.catalogVersion },
+    iconPackSnapshot: {},
+    requirements: [],
+    containers: [{ id: 'c.1', kind: 'group', label: nasty }],
+    nodes: [
+      {
+        id: 'a-b.c',
+        provider: 'aws',
+        serviceId: svc,
+        label: nasty,
+        containerId: 'c.1',
+        requirementIds: [],
+        position: { x: 0, y: 0 },
+      },
+      {
+        id: 'd',
+        provider: 'aws',
+        serviceId: svc,
+        label: nasty,
+        requirementIds: [],
+        position: { x: 0, y: 0 },
+      },
+    ],
+    edges: [
+      { id: 'e', source: 'a-b.c', target: 'd', kind: 'invoke', label: nasty, requirementIds: [] },
+    ],
+  });
+  const dir = fileURLToPath(new URL('../../docs/examples/', import.meta.url));
+  const gallery = readdirSync(dir)
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => migrateProject(JSON.parse(readFileSync(dir + f, 'utf8'))));
+  expect(gallery.length).toBeGreaterThan(0);
+  expect(await mermaidParses([hard, ...gallery].map((p) => toMermaid(p, awsCatalog)))).toEqual([]);
 });

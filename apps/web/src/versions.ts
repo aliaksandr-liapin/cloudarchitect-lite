@@ -1,13 +1,16 @@
+import { awsCatalog, samples } from '@cloudarchitect/catalog';
 import {
   adviceSummary,
   graphContentHash,
+  migrateProject,
+  validateProject,
   toggleLabels,
   type DesignToggles,
   type Project,
 } from '@cloudarchitect/domain';
 import { inTx } from './storage';
 
-/** Snapshot of a project taken before an AI result replaces it. Not part of JSON export. */
+/** Snapshot of a project taken before an AI result replaces it. Written to the JSON file only by Export with history. */
 export interface ProjectVersion {
   projectId: string;
   createdAt: string;
@@ -27,9 +30,11 @@ export const MAX_VERSIONS = 10;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** 'HH:MM' in local time, followed by the enabled design toggles when there are any. */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** 'D Mon HH:MM' in local time, followed by the enabled design toggles when there are any. */
 export function versionLabel(at: Date, toggles: DesignToggles, project?: Project): string {
-  const time = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  const time = `${at.getDate()} ${MONTHS[at.getMonth()]} ${pad(at.getHours())}:${pad(at.getMinutes())}`;
   const labels = toggleLabels(toggles);
   let label = labels.length ? `${time} · ${labels.join(', ')}` : time;
   const advice = project ? adviceSummary(project) : { total: 0, done: 0 };
@@ -62,8 +67,11 @@ export async function saveVersion(
 
 export type ReplaceDecision = 'replace' | 'confirm';
 
+/** Hash of the bundled boot sample: an untouched copy of it has nothing worth keeping. */
+const SAMPLE_HASH = graphContentHash(migrateProject(samples.myblog));
+
 /**
- * An untouched generated diagram or an empty canvas is replaced silently. Hand edits, any second
+ * An untouched boot sample, an untouched generated diagram or an empty canvas is replaced silently. Hand edits, any second
  * opinion, or a hand-drawn diagram (no generation) with nodes need confirmation.
  */
 export function replaceDecision(current: Project | undefined): ReplaceDecision {
@@ -72,12 +80,13 @@ export function replaceDecision(current: Project | undefined): ReplaceDecision {
   if (current.generation) {
     return graphContentHash(current) !== current.generation.contentHash ? 'confirm' : 'replace';
   }
-  return current.nodes.length > 0 ? 'confirm' : 'replace';
+  if (current.nodes.length === 0) return 'replace';
+  return graphContentHash(current) === SAMPLE_HASH ? 'replace' : 'confirm';
 }
 
 /** Names what the replace step keeps in Versions. */
 export function replaceWarning(p: Project): string {
-  const c = p.findings.length;
+  const c = validateProject(p, awsCatalog).length;
   const a = adviceSummary(p).total;
   const parts = [
     c > 0 ? `${c} ${c === 1 ? 'check' : 'checks'}` : '',
@@ -94,12 +103,14 @@ export function replaceWarning(p: Project): string {
 
 /** The dialog text: why it appears, then what is kept. */
 export function replaceMessage(p: Project): string {
+  // A second opinion comes first: answering its questions edits the diagram too.
   const edited = p.generation && graphContentHash(p) !== p.generation.contentHash;
-  const reason = edited
-    ? 'You edited this diagram by hand.'
-    : !p.generation
-      ? 'This diagram was drawn by hand.'
-      : 'This diagram has a second opinion.';
+  const reason =
+    p.secondOpinions.length > 0
+      ? 'This diagram has a second opinion.'
+      : edited
+        ? 'You edited this diagram by hand.'
+        : 'This diagram was drawn by hand.';
   return `${reason} ${replaceWarning(p)}`;
 }
 

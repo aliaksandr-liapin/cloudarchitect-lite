@@ -6,6 +6,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ### Added
 
+- Mermaid export (FR-023): **Export > Mermaid (.mmd)** saves the diagram as a Mermaid flowchart with a subgraph per container, ready to paste into a README. Manual: [Versions, import and export](docs/manual/06-versions-import-export.md).
 - Second opinion API: `/api/ai/review` returns app-specific advice backed by requirements and verified AWS facts (FR-021).
 - Second opinion (FR-021): **Get a second opinion** in the toolbar asks the chosen AI model for advice that only makes sense for this app, on any diagram, generated or drawn by hand. When the project lacks the facts the advice needs, it first asks up to three questions (answer or skip; answers are saved as requirements). Each piece of advice shows what it noticed, why it matters here, what to do and what it is based on (requirements, verified AWS facts with their source, documentation links). Mark it done, dismiss it with a reason, or reopen it; advice whose components changed shows as outdated. Advice is kept in the project, is not undone by Undo, and shows as purple markers on the canvas and under **Advice** in Details. Not in the public demo. Manual: [Second opinion](docs/manual/07-second-opinion.md).
 
@@ -13,7 +14,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ### Changed
 
-- Versions are history: the warning before Generate, Restore or Import replaces a diagram now also appears for second-opinion advice and for a diagram you drew by hand, and says why and names what is kept ("The current diagram, its 5 checks and 4 pieces of advice will be saved in Versions."). Import JSON keeps the current diagram as a version first. Version labels show the advice count ("4 advice (2 done)"). Manual: [Versions, import and export](docs/manual/06-versions-import-export.md).
+- Versions are history: the warning before Generate, Restore or Import replaces a diagram now also appears for second-opinion advice and for a diagram you drew by hand, and says why and names what is kept ("The current diagram, its 4 checks and 3 pieces of advice will be saved in Versions."). Import JSON keeps the current diagram as a version first. Version labels show the day, time and advice count ("10 Dec 14:32 · 4 advice (2 done)"). Manual: [Versions, import and export](docs/manual/06-versions-import-export.md).
 - Findings is now **Checks**: the toolbar button, the window (which now says in one line what the checks are) and the manual. Details lists the selected component's checks, each labelled **Check**. The project file is unchanged. Manual chapter 05 is now [Checks and rules](docs/manual/05-checks.md), and AI models, limits and privacy moved to chapter 08.
 - Toolbar: Dark mode, Auto layout and Import JSON are icon buttons (with the same names as tooltips), so the toolbar keeps one row at 1440 px with the second opinion added; on narrower windows its right-hand group moves to a second row instead of hiding the project name.
 - Demo: the public demo on GitHub Pages now counts anonymous page views with GoatCounter (no cookies, no personal data), and its banner says so. The designs you make there still never leave your browser, and the self-hosted app counts nothing.

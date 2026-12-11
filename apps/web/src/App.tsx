@@ -97,7 +97,16 @@ import {
   shouldHandleShortcut,
 } from './edit';
 import { canExport, exportImage, type ImageFormat } from './exportImage';
-import { bootProject, downloadJson, loadProject, readJsonFile, saveProject } from './storage';
+import { toMermaid } from './mermaid';
+import {
+  bootProject,
+  downloadBlob,
+  downloadJson,
+  fileBaseName,
+  loadProject,
+  readJsonFile,
+  saveProject,
+} from './storage';
 import {
   idbVersionStore,
   confirmReplace,
@@ -481,9 +490,9 @@ export function App() {
       );
     }).catch(showError);
 
-  const showError = (err: unknown) => {
+  const showError = (err: unknown, context?: 'review') => {
     if (errorCode(err) === 'setup_required') setSetupPending(true);
-    setError(errorMessage(err));
+    setError(errorMessage(err, context));
   };
 
   /**
@@ -874,7 +883,7 @@ export function App() {
       if (ac.signal.aborted) return undefined; // cancelReview() already reported it
       if (err instanceof ApiError && err.code === 'client_closed')
         setToast({ text: REVIEW_CANCELLED });
-      else showError(err);
+      else showError(err, 'review');
       return undefined;
     } finally {
       if (reviewAbortRef.current === ac) {
@@ -984,7 +993,7 @@ export function App() {
     ...f.containerIds,
     ...(project?.edges ?? []).filter((e) => f.edgeIds.includes(e.id)).map((e) => e.target),
   ];
-  // A marker click opens Findings on that component's findings.
+  // A marker click opens Checks on that component's checks.
   useEffect(() => {
     if (!focusedFindings) return;
     canvasRef.current
@@ -1228,7 +1237,7 @@ export function App() {
     if (!id) return;
     setSelected({ kind: 'node', id });
     setNodes((ns) => ns.map((n) => ({ ...n, selected: n.id === id })));
-    // Pan if it is off screen or under a tool window (the Findings window itself, often).
+    // Pan if it is off screen or under a tool window (the Checks window itself, often).
     const el = canvasRef.current?.querySelector(`.react-flow__node[data-id="${CSS.escape(id)}"]`);
     const flow = flowRef.current;
     const delta = el && revealDelta(el.getBoundingClientRect(), visibleCanvas());
@@ -1318,7 +1327,12 @@ export function App() {
         />
         {!DEMO && (
           <button
-            disabled={busy || reviewQuestions !== undefined || Boolean(opinionUnavailable)}
+            disabled={
+              busy ||
+              clarify !== undefined ||
+              reviewQuestions !== undefined ||
+              Boolean(opinionUnavailable)
+            }
             title={
               opinionUnavailable ?? 'AI advice specific to this app, based on its requirements'
             }
@@ -1459,6 +1473,19 @@ export function App() {
                 />
                 Include version history
               </label>
+              <button
+                disabled={!project}
+                onClick={() => {
+                  if (project)
+                    downloadBlob(
+                      new Blob([toMermaid(project, awsCatalog)], { type: 'text/plain' }),
+                      `${fileBaseName(project.name)}.mmd`,
+                    );
+                  if (exportMenu.current) exportMenu.current.open = false;
+                }}
+              >
+                Mermaid (.mmd)
+              </button>
             </div>
           </details>
           <button
