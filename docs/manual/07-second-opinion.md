@@ -23,7 +23,7 @@ in this project, nothing else: see [AI models, limits and privacy](08-models-lim
 
 Good advice needs facts: how busy the app is, how tight the budget is, who runs it. When the
 project does not say, the AI asks up to three questions before it gives any advice. A diagram
-drawn by hand, with no description, usually gets questions; a generated one often does not.
+drawn by hand, with no description, usually gets questions; a generated one often does not. A diagram without any requirements always gets questions first.
 
 ![Questions before the second opinion](images/opinion-questions.png)
 
