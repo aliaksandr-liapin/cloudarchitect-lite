@@ -38,6 +38,9 @@ const FIXTURE = JSON.parse(
 ) as Fixture;
 const BLOG_PROMPT = FIXTURE.prompt;
 
+const GIF_MAX_BYTES = 5 * 1024 * 1024;
+const FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
+
 /** The verified official icon pack (`node tools/fetch-icons.ts`), served as the gateway would. */
 const ICON_RELEASE = '2026-07-31';
 const ICONS = await readFile(
@@ -119,8 +122,8 @@ async function recordedFlow(page: Page, startedAt: number) {
     await page.waitForTimeout(700);
   }
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await page.locator('.gen-status').waitFor();
-  await page.locator('.gen-status').waitFor({ state: 'detached' });
+  await page.locator('.busy-banner').waitFor();
+  await page.locator('.busy-banner').waitFor({ state: 'detached' });
   await page.waitForTimeout(2000); // let fitView settle and hold on the finished diagram
   return trim;
 }

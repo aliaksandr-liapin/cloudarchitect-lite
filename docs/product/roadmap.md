@@ -17,7 +17,7 @@ four weeks, each with its own hook, a LinkedIn post and a dev.to article
 ([dev.to/aliaksandrliapin](https://dev.to/aliaksandrliapin)). Building-in-public posts (design
 decisions, ADRs, eval numbers, bug stories) fill the weeks between releases.
 
-**Now:** 0.4.0 is out (released 2026-12-08, Edit by hand). 0.5 Second opinion is in progress: feature-complete in main, not yet released.
+**Now:** 0.5.0 is out (released 2026-12-11, Second opinion), ahead of its February 2027 estimate. Next: 0.6 Edit with AI.
 
 ```mermaid
 gantt
@@ -30,8 +30,8 @@ gantt
     0.2 Public MVP, released 2026-11-04  :done,   r02, 2026-10-27, 2026-11-04
     0.3 Claude vs GPT vs Gemini          :done,   r03, 2026-11-05, 2026-11-10
     0.4 Edit by hand, released 2026-12-08 :done,  r04, 2026-11-17, 2026-12-08
+    0.5 Second opinion, released 2026-12-11 :done, r05, 2026-12-10, 2026-12-11
     section Next
-    0.5 Second opinion                   :        r05, 2027-01-21, 2027-02-17
     0.6 Edit with AI                     :        r06, 2027-02-18, 2027-03-17
     section Later
     0.7 Cost estimate                    :        r07, 2027-03-18, 2027-04-14
@@ -54,7 +54,7 @@ hosted Privacy Policy and Terms).
 | 0.2 | ✅ 2026-11-04 | **Public MVP** (released: 0.2.0, 0.2.1) | Repository public; README with demo GIF; clickable editor demo on GitHub Pages; one-command install (tested on macOS and Linux; Windows expected to work, not hand-tested yet); PNG/SVG/JSON export; hosted-only leftovers dropped (free credits, kill switch, Cloudflare deploy) | "Describe your app, get an AWS architecture checked against 25 rules, on your own key" · How the catalog stops an LLM from inventing cloud services |
 | 0.3 | ✅ 2026-11-10 | **Claude vs GPT vs Gemini** (released: 0.3.0, then 0.3.1 on 2026-11-11) | Claude, OpenAI and Gemini, two models each (four listed after the owner's bar); public blind benchmark with a three-provider review panel ([report](phase3-provider-benchmark.md), [design](../superpowers/specs/2026-10-26-multi-provider-ai-design.md)) | "Three AIs designed the same systems: here is who won" · Benchmarking LLMs on architecture design |
 | 0.4 | ✅ 2026-12-08 | **Edit by hand** (released: 0.4.0) | The P0 manual editing the MVP skipped (FR-005, FR-014, US-04): add services and containers from the catalog, connect, re-plug and edit connectors, delete, undo/redo, set component and connector settings (encryption, auth, dead-letter queue and so on); findings update on every edit and show as markers on components; a not-connected check (VR-026); Add, Findings, Versions and AI model as tool windows; an illustrated user manual with generated screenshots | "Draw it yourself and watch the rules react" |
-| 0.5 | Feb 2027 | **Second opinion** (in progress, feature-complete in main, not released) | Second opinion (FR-021): app-specific AI advice on any diagram, with questions first, evidence from requirements and verified AWS facts, and advice kept as history; Findings renamed Checks; versions and export with history; Mermaid export (FR-023) | "Your diagram, reviewed by AI, rendered in your README" · Rule checks vs AI advice |
+| 0.5 | ✅ 2026-12-11 | **Second opinion** (released: 0.5.0) | Second opinion (FR-021): app-specific AI advice on any diagram, with questions first, evidence from requirements and verified AWS facts, and advice kept as history; Findings renamed Checks; versions and export with history; Mermaid export (FR-023) | "Your diagram, reviewed by AI, rendered in your README" · Rule checks vs AI advice |
 | 0.6 | Mar 2027 | **Edit with AI** | AI edit of the existing diagram ("add a cache in front of the database"), built on 0.4's edit operations and undo. OpenAI strict-mode schema conversion does not support `z.record` or unions, and the patch schema uses both: the OpenAI adapter needs work first | Diff-based AI editing of a graph |
 | 0.7 | Apr 2027 | **Cost estimate** | Monthly AWS cost estimate per diagram from traffic assumptions | "What will this architecture cost?" |
 | 0.8 | May 2027 | **Diagram to code** | CloudFormation / Terraform skeleton export | "From a sentence to deployable infrastructure" |

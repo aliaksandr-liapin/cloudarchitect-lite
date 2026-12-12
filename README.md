@@ -20,13 +20,13 @@ You need [Docker](https://docs.docker.com/get-docker/) and an API key from Anthr
 macOS and Linux:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/aliaksandr-liapin/cloudarchitect-lite/v0.4.0/compose.yaml && docker compose up
+curl -fsSLO https://raw.githubusercontent.com/aliaksandr-liapin/cloudarchitect-lite/v0.5.0/compose.yaml && docker compose up
 ```
 
 Windows (PowerShell):
 
 ```powershell
-curl.exe -fsSLO https://raw.githubusercontent.com/aliaksandr-liapin/cloudarchitect-lite/v0.4.0/compose.yaml; docker compose up
+curl.exe -fsSLO https://raw.githubusercontent.com/aliaksandr-liapin/cloudarchitect-lite/v0.5.0/compose.yaml; docker compose up
 ```
 
 Open the setup link printed in the terminal. A short wizard checks your keys, lets you pick models and sets your daily and monthly spending limits. Then the editor is at <http://localhost:8080>.
@@ -63,14 +63,14 @@ Small samples (9 to 12 reviewed designs per model), AI reviewers, prices checked
 - Plain-English description, clarifying questions and design-priority toggles (serverless-first, backups, disaster recovery, high availability, cost-optimized, security hardening).
 - AWS diagrams with official icons, containers and 26 validation rules, shown as Checks.
 - Editor: drag, resize, auto layout, light and dark theme, and versions that keep earlier diagrams. Since 0.4: add, connect and delete by hand, component settings, undo and redo, check markers on components, and Add, Checks, Versions and AI model as windows you open only when you need them.
-- Since 0.5 (unreleased): **Second opinion**, AI advice specific to your app for any diagram, generated or drawn by hand. Each piece of advice names what it noticed, why it matters here, what to do, and the requirement or verified AWS fact it rests on; mark it done or dismiss it with a reason. See [Checks vs second opinion](docs/manual/07-second-opinion.md#checks-vs-second-opinion). Also: Findings renamed **Checks**, versions that keep advice and hand-drawn diagrams with a warning before anything replaces them, JSON export and import with version history, and Mermaid export.
+- Since 0.5: **Second opinion**, AI advice specific to your app for any diagram, generated or drawn by hand. Each piece of advice names what it noticed, why it matters here, what to do, and the requirement or verified AWS fact it rests on; mark it done or dismiss it with a reason. See [Checks vs second opinion](docs/manual/07-second-opinion.md#checks-vs-second-opinion). Also: Findings renamed **Checks**, versions that keep advice and hand-drawn diagrams with a warning before anything replaces them, JSON export and import with version history, and Mermaid export.
 - Import and export JSON; export PNG, SVG and Mermaid (.mmd).
 - Self-hosted with Docker on your own Anthropic, OpenAI or Gemini key (one is enough), with daily and monthly spending limits that count all providers together.
 - Choice of four measured models from three providers: Claude Haiku 5.5, Claude Sonnet 5.5, GPT-6.1 Sol and Gemini 4 Argon. Scores, cost and wait are in the [benchmark table](#claude-vs-gpt-vs-gemini); method and caveats: [benchmark report](docs/product/phase3-provider-benchmark.md).
 
 ## What's next
 
-0.3 added OpenAI and Gemini next to Claude and the public benchmark above. 0.4 (8 December 2026) added editing by hand: add, connect and configure components, undo and redo, check markers on the canvas, and an illustrated [user manual](docs/manual/README.md). 0.5 (in progress, not released) adds the second opinion (app-specific AI advice on any diagram), version history in exports and Mermaid export. See the [roadmap](docs/product/roadmap.md#2-public-release-roadmap-from-2026-10-26).
+0.3 added OpenAI and Gemini next to Claude and the public benchmark above. 0.4 (8 December 2026) added editing by hand: add, connect and configure components, undo and redo, check markers on the canvas, and an illustrated [user manual](docs/manual/README.md). 0.5 (11 December 2026) added the second opinion (app-specific AI advice on any diagram), version history in exports and Mermaid export. Next is 0.6, Edit with AI. See the [roadmap](docs/product/roadmap.md#2-public-release-roadmap-from-2026-10-26).
 
 ## Documentation
 
@@ -94,7 +94,7 @@ Only what generation needs, and only to the AI provider of the model you picked:
 The design is a JSON project (components, connections, containers such as VPCs and subnets) checked against a schema. That makes it possible to restrict services to a catalog, run deterministic rules on it, edit it on a canvas, and export it as JSON, PNG or SVG. A picture could only be looked at.
 
 **What do the rules check, and how is that different from an AI review?**
-26 deterministic rules (plain code, not the model) check the graph after generation and after every edit, for example a database outside a VPC, a database in a public subnet, or a queue consumer without a dead-letter queue. They catch the same problems every time. Since 0.5 (unreleased), the [second opinion](docs/manual/07-second-opinion.md) adds AI judgement specific to your app on top of the rules, never in place of them: the rules stay the only verified checks.
+26 deterministic rules (plain code, not the model) check the graph after generation and after every edit, for example a database outside a VPC, a database in a public subnet, or a queue consumer without a dead-letter queue. They catch the same problems every time. Since 0.5, the [second opinion](docs/manual/07-second-opinion.md) adds AI judgement specific to your app on top of the rules, never in place of them: the rules stay the only verified checks.
 
 **Does it work offline?**
 Editing, validation and export work without internet or an API key. Generation needs your AI provider. Without internet on first start, diagrams use generic tiles instead of the AWS icons.
