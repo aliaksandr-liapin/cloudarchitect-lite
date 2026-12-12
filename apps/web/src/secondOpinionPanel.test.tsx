@@ -149,6 +149,43 @@ describe('SecondOpinionPanel', () => {
     expect(html).toContain('Nothing app-specific to add. Checks: 2 open.');
   });
 
+  it('names the other models that gave the same advice', () => {
+    const a1 = mkAdvice('a1', {
+      alsoRaisedBy: [{ opinionId: 'o2', model: 'gpt-sol', at: '2026-12-11T10:00:00.000Z' }],
+    });
+    const html = render({ ...base, secondOpinions: [opinion('o1', [a1])] });
+    expect(html).toContain('Also raised by GPT-6.1 Sol · OpenAI');
+  });
+
+  it('says what a record with only repeats did instead of "nothing to add"', () => {
+    const a1 = mkAdvice('a1', {
+      alsoRaisedBy: [{ opinionId: 'o2', model: 'gpt-sol', at: '2026-12-11T10:00:00.000Z' }],
+    });
+    const html = render({
+      ...base,
+      secondOpinions: [
+        opinion('o1', [a1]),
+        opinion('o2', [], {
+          model: 'gpt-sol',
+          createdAt: '2026-12-11T10:00:00.000Z',
+          repeatsLeftOut: 2,
+        }),
+      ],
+    });
+    expect(html).toContain(
+      'Nothing new. Agreed with 1 piece of earlier advice. 2 repeats of earlier advice left out.',
+    );
+    expect(html).not.toContain('Nothing app-specific to add');
+  });
+
+  it('notes repeats left out under a record that also has new advice', () => {
+    const html = render({
+      ...base,
+      secondOpinions: [opinion('o1', [mkAdvice('a1')], { repeatsLeftOut: 1 })],
+    });
+    expect(html).toContain('1 repeat of earlier advice left out.');
+  });
+
   it('says when nothing is known after every question was skipped', () => {
     const questionsAsked = [
       { topic: 'traffic-pattern' as const, text: 'How busy?', suggestions: ['Low', 'High'] },

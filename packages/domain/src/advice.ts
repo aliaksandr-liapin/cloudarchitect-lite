@@ -28,6 +28,10 @@ export type AdviceStatus = z.infer<typeof AdviceStatus>;
 
 const Id = z.string().min(1).max(128);
 
+/** A later second opinion, from another model, that gave the same advice again. */
+export const AlsoRaised = z.object({ opinionId: Id, model: ModelChoice, at: z.iso.datetime() });
+export type AlsoRaised = z.infer<typeof AlsoRaised>;
+
 export const Advice = z.object({
   id: Id,
   area: AdviceArea,
@@ -45,6 +49,7 @@ export const Advice = z.object({
   statusNote: z.string().max(500).optional(),
   statusChangedAt: z.iso.datetime().optional(),
   basisHash: z.string(),
+  alsoRaisedBy: z.array(AlsoRaised).optional(),
 });
 export type Advice = z.infer<typeof Advice>;
 
@@ -58,6 +63,8 @@ export const SecondOpinion = z.object({
   contentHash: z.string(),
   questionsAsked: z.array(ReviewQuestion).max(MAX_REVIEW_QUESTIONS).default([]),
   advice: z.array(Advice).max(MAX_ADVICE_PER_OPINION),
+  /** Advice this opinion repeated from earlier records and that was left out. */
+  repeatsLeftOut: z.number().int().min(0).optional(),
 });
 export type SecondOpinion = z.infer<typeof SecondOpinion>;
 
@@ -82,6 +89,21 @@ export function basisHash(project: Project, a: Cited): string {
 export function adviceState(project: Project, a: Advice): AdviceStatus | 'outdated' {
   if (a.status === 'open' && basisHash(project, a) !== a.basisHash) return 'outdated';
   return a.status;
+}
+
+/**
+ * Whether two pieces of advice are about the same thing: the same area, and at least one shared
+ * component, connector, container or verified AWS fact. Advice that cites none of those never matches.
+ */
+export function sameTopic(a: Advice, b: Advice): boolean {
+  if (a.area !== b.area) return false;
+  const shared = (x: readonly string[], y: readonly string[]) => x.some((id) => y.includes(id));
+  return (
+    shared(a.nodeIds, b.nodeIds) ||
+    shared(a.edgeIds, b.edgeIds) ||
+    shared(a.containerIds, b.containerIds) ||
+    shared(a.factIds, b.factIds)
+  );
 }
 
 /** All advice items across records, newest record first. */

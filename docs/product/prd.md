@@ -235,7 +235,7 @@ A **critical defect** is any 0, or any incorrect technical statement that would 
 
 - If the user adds DAX in front of DynamoDB manually or via AI Edit without a matching requirement, VR-006 raises a warning and Review explains the cost/design trade-off.
 - Review asks questions first only when a missing fact (for example traffic or user scale) would change the advice; skipped questions are not asked again within one second opinion, and the advice says what it could not judge.
-- Each advice item cites the requirements or verified facts it rests on; an item with neither is dropped, even when the project has no requirements. Advice never repeats a rule check or earlier advice, including dismissed advice.
+- Each advice item cites the requirements or verified facts it rests on; an item with neither is dropped, even when the project has no requirements. Advice never repeats a rule check or earlier advice, including dismissed advice; besides the prompt, the app drops new advice in the same area that points at the same component, connector, container or verified fact as earlier advice, and notes another model's agreement on open advice ("Also raised by").
 - Advice stays in the project as history, is never marked verified, and goes stale when what it cites changes.
 
 **Expected behavior — Ask (FR-022, P1):**

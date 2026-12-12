@@ -98,6 +98,21 @@ second opinion_). The window lists every second opinion since the last generatio
 its date and the model that gave it; every piece of advice also names its model on the right, so
 advice from different models stays easy to tell apart.
 
+The app also checks every new piece of advice against the earlier ones, in case the AI repeats
+itself in other words. Advice counts as the same when it is in the same area (cost, security and so
+on) and points at the same component, connector, container or AWS fact:
+
+- **Same as advice you dismissed:** left out. Your decision stands.
+- **Same as advice marked done:** left out while those components are unchanged; shown again once
+  you change them.
+- **Same as open advice from another model:** not added twice. The earlier advice shows _Also raised
+  by GPT-6.1 Sol · OpenAI_, for example: two models agree.
+- **Same as open advice that is outdated:** the new advice is shown and the old one is closed
+  (_Replaced by newer advice_).
+
+A second opinion that only repeated earlier advice says so, for example _Nothing new. Agreed with 1
+piece of earlier advice. 2 repeats of earlier advice left out._
+
 Advice is part of the project: it is in the exported JSON. A new generation starts with none;
 the diagram it replaces is kept in [Versions](06-versions-import-export.md) with its advice.
 

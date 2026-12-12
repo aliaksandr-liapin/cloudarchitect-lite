@@ -61,7 +61,7 @@ const find = (p: Project, id: string) =>
 const now = new Date('2026-12-10T10:00:00Z');
 
 describe('applyOpinion', () => {
-  const next = opinion('o2', [mkAdvice('a3')]);
+  const next = opinion('o2', [mkAdvice('a3', { area: 'security' })]);
 
   it('appends the opinion and resolves earlier open advice', () => {
     const p = applyOpinion(
@@ -87,6 +87,87 @@ describe('applyOpinion', () => {
     );
     expect(find(p, 'a2')).toMatchObject({ status: 'dismissed' });
     expect(find(p, 'a2')?.statusNote).toBeUndefined();
+  });
+});
+
+const respond = (o: SecondOpinion, resolvedAdviceIds: string[] = []) =>
+  ({ status: 'advice', opinion: o, resolvedAdviceIds, usage: { costUsd: 0.01 } }) as const;
+const byModel = (o: SecondOpinion, model: SecondOpinion['model']): SecondOpinion => ({
+  ...o,
+  model,
+  createdAt: '2026-12-02T10:00:00.000Z',
+});
+
+describe('applyOpinion: overlap with earlier advice', () => {
+  it('drops a repeat of dismissed advice when no open advice matches', () => {
+    const dismissedOnly: Project = {
+      ...base,
+      secondOpinions: [opinion('o1', [mkAdvice('a2', { status: 'dismissed' })])],
+    };
+    const p = applyOpinion(dismissedOnly, respond(opinion('o2', [mkAdvice('a4')])), now);
+    const o2 = p.secondOpinions.find((o) => o.id === 'o2')!;
+    expect(o2.advice).toHaveLength(0);
+    expect(o2.repeatsLeftOut).toBe(1);
+    expect(find(p, 'a2')?.status).toBe('dismissed');
+  });
+
+  it('drops a repeat of done advice while its components are unchanged', () => {
+    const doneOnly: Project = {
+      ...base,
+      secondOpinions: [opinion('o1', [mkAdvice('a1', { status: 'done' })])],
+    };
+    const p = applyOpinion(doneOnly, respond(opinion('o2', [mkAdvice('a4')])), now);
+    expect(p.secondOpinions.find((o) => o.id === 'o2')!.repeatsLeftOut).toBe(1);
+  });
+
+  it('keeps advice on a done topic once its components changed', () => {
+    const doneOnly: Project = {
+      ...base,
+      secondOpinions: [opinion('o1', [mkAdvice('a1', { status: 'done', basisHash: 'old' })])],
+    };
+    const p = applyOpinion(doneOnly, respond(opinion('o2', [mkAdvice('a4')])), now);
+    expect(find(p, 'a4')?.status).toBe('open');
+  });
+
+  it('notes a second model agreeing with open advice instead of adding a copy', () => {
+    const p = applyOpinion(
+      withAdvice,
+      respond(byModel(opinion('o2', [mkAdvice('a4')]), 'gpt-sol')),
+      now,
+    );
+    expect(find(p, 'a4')).toBeUndefined();
+    expect(find(p, 'a1')?.alsoRaisedBy).toEqual([
+      { opinionId: 'o2', model: 'gpt-sol', at: '2026-12-02T10:00:00.000Z' },
+    ]);
+    expect(p.secondOpinions.find((o) => o.id === 'o2')!.repeatsLeftOut ?? 0).toBe(0);
+  });
+
+  it('counts the same model repeating its own open advice as left out', () => {
+    const p = applyOpinion(withAdvice, respond(opinion('o2', [mkAdvice('a4')])), now);
+    expect(find(p, 'a1')?.alsoRaisedBy).toBeUndefined();
+    expect(p.secondOpinions.find((o) => o.id === 'o2')!.repeatsLeftOut).toBe(1);
+  });
+
+  it('replaces outdated open advice with the fresh one', () => {
+    const stale: Project = {
+      ...base,
+      secondOpinions: [opinion('o1', [mkAdvice('a1', { basisHash: 'old' })])],
+    };
+    const p = applyOpinion(stale, respond(opinion('o2', [mkAdvice('a4')])), now);
+    expect(find(p, 'a4')?.status).toBe('open');
+    expect(find(p, 'a1')).toMatchObject({
+      status: 'done',
+      statusNote: 'Replaced by newer advice',
+    });
+  });
+
+  it('keeps advice on a different topic', () => {
+    const p = applyOpinion(
+      withAdvice,
+      respond(opinion('o2', [mkAdvice('a4', { area: 'security' })])),
+      now,
+    );
+    expect(find(p, 'a4')?.status).toBe('open');
   });
 });
 

@@ -196,6 +196,7 @@ function reviewMessage(project: Project, pool: EvidencePool, skipped: ReviewTopi
     edgeIds: f.edgeIds,
     containerIds: f.containerIds,
   }));
+  const factRef = new Map(pool.facts.map((f) => [f.id, f.ref]));
   const earlierAdvice = currentAdvice(project).map(({ advice: a }) => ({
     id: a.id,
     area: a.area,
@@ -203,6 +204,10 @@ function reviewMessage(project: Project, pool: EvidencePool, skipped: ReviewTopi
     noticed: a.noticed,
     action: a.action,
     status: a.status,
+    nodeIds: a.nodeIds,
+    edgeIds: a.edgeIds,
+    containerIds: a.containerIds,
+    facts: a.factIds.flatMap((id) => factRef.get(id) ?? []),
     ...(a.statusNote ? { statusNote: a.statusNote } : {}),
   }));
   return JSON.stringify({
@@ -230,7 +235,7 @@ function systemPrompt(mode: ReviewMode, mustAsk: boolean): string {
     '',
     'What to avoid:',
     '- Never restate a check, in any wording. The user already sees them. Advice may build on a check only by adding something that depends on this app.',
-    '- Never repeat earlier advice in any status (open, done or dismissed), even reworded. Dismissed advice was rejected by the user for a reason; do not bring it back.',
+    '- Never repeat earlier advice in any status (open, done or dismissed), even reworded: advice in the same area about the same components or facts counts as a repeat. Dismissed advice was rejected by the user for a reason; do not bring it back.',
     '- Never assume a fact that is not in the project, such as traffic, budget, data size or team skills. When the advice depends on an unknown, say so in the text ("traffic is not stated; if it stays under ...") instead of picking a number.',
     '- For each skipped topic, the user chose not to answer. Do not assume an answer; where it limits your advice, say what you could not judge.',
     '',

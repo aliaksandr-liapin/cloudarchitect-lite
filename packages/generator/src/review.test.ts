@@ -331,6 +331,31 @@ describe('review', () => {
     expect(r.kind === 'advice' && r.resolvedAdviceIds).toEqual(['a-open']);
   });
 
+  it('tells the model what earlier advice points at, with facts by ref only', async () => {
+    const factId = pool.facts[0]!.id;
+    const cited: Project = {
+      ...project,
+      secondOpinions: [
+        {
+          ...project.secondOpinions[0]!,
+          advice: [
+            { ...earlier('a-open', 'open'), nodeIds: ['n2'], factIds: [factId, 'FACT-gone'] },
+          ],
+        },
+      ],
+    };
+    const llm = fakeLlm({ kind: 'advice', advice: [], resolvedAdviceIds: [] });
+    await review(llm, { ...input, project: cited, mode: 'advice-only' }, MODEL);
+    const body = JSON.parse(llm.requests[0]!.messages[0]!.content);
+    expect(body.earlierAdvice[0]).toMatchObject({
+      nodeIds: ['n2'],
+      edgeIds: [],
+      containerIds: [],
+      facts: ['F1'],
+    });
+    expect(llm.requests[0]!.messages[0]!.content).not.toMatch(/FACT-/);
+  });
+
   it('throws schema_invalid with the usage on unparseable output', async () => {
     const err = await review(fakeLlm(null, 'not json'), input, MODEL).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(GenerationError);

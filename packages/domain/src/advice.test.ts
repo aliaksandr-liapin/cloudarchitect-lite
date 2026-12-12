@@ -12,6 +12,7 @@ import {
   currentAdvice,
   graphContentHash,
   migrateProject,
+  sameTopic,
   setAdviceStatus,
   type SecondOpinion,
 } from './index.js';
@@ -156,5 +157,38 @@ describe('advice helpers', () => {
     });
     expect(find(p2, 'a2')?.status).toBe('done');
     expect(find(withAdvice, 'a1')?.status).toBe('open');
+  });
+});
+
+describe('sameTopic', () => {
+  it('matches the same area with a shared component, connector, container or fact', () => {
+    expect(sameTopic(mkAdvice('a'), mkAdvice('b'))).toBe(true);
+    expect(
+      sameTopic(
+        mkAdvice('a', { nodeIds: [], factIds: ['f1'] }),
+        mkAdvice('b', { nodeIds: ['n2'], factIds: ['f1'] }),
+      ),
+    ).toBe(true);
+  });
+
+  it('does not match a different area or nothing shared', () => {
+    expect(sameTopic(mkAdvice('a'), mkAdvice('b', { area: 'security' }))).toBe(false);
+    expect(sameTopic(mkAdvice('a'), mkAdvice('b', { nodeIds: ['n2'] }))).toBe(false);
+  });
+
+  it('does not match two pieces of advice that cite nothing', () => {
+    expect(sameTopic(mkAdvice('a', { nodeIds: [] }), mkAdvice('b', { nodeIds: [] }))).toBe(false);
+  });
+});
+
+describe('alsoRaisedBy and repeatsLeftOut', () => {
+  it('are optional, so 0.5.0 files still parse', () => {
+    expect(mkAdvice('a').alsoRaisedBy).toBeUndefined();
+    expect(
+      Advice.parse({
+        ...mkAdvice('a'),
+        alsoRaisedBy: [{ opinionId: 'o2', model: 'gpt-sol', at: '2026-12-01T10:00:00.000Z' }],
+      }).alsoRaisedBy,
+    ).toHaveLength(1);
   });
 });

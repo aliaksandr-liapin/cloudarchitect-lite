@@ -4,6 +4,10 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Fixed
+
+- Second opinion: asking again no longer adds advice that overlaps earlier advice. Advice in the same area about the same component, connector, container or AWS fact is left out when you dismissed it or it is done (and its components are unchanged); when it repeats open advice from another model, the earlier advice shows _Also raised by_ that model instead of a second copy. A record that only repeated earlier advice says so. The AI also now sees which components and facts earlier advice points at. Manual: [Second opinion](docs/manual/07-second-opinion.md).
+
 ## [0.5.0] - 2026-12-11
 
 ### Added

@@ -100,11 +100,16 @@ export function SecondOpinionPanel(props: Props) {
           {o.advice.length === 0 ? (
             <Empty {...props} opinion={o} />
           ) : (
-            <ul className="advice-list">
-              {o.advice.map((a) => (
-                <Item key={a.id} {...props} advice={a} model={o.model} />
-              ))}
-            </ul>
+            <>
+              <ul className="advice-list">
+                {o.advice.map((a) => (
+                  <Item key={a.id} {...props} advice={a} model={o.model} />
+                ))}
+              </ul>
+              {o.repeatsLeftOut ? (
+                <p className="small muted">{repeatsText(o.repeatsLeftOut)}</p>
+              ) : null}
+            </>
           )}
         </section>
       ))}
@@ -121,8 +126,29 @@ function Empty({ project, checks, opinion }: Props & { opinion: SecondOpinion })
         {skipped.map(topicLabel).join(', ')}.
       </p>
     );
+  const agreed = project.secondOpinions
+    .flatMap((x) => x.advice)
+    .filter((a) => a.alsoRaisedBy?.some((r) => r.opinionId === opinion.id)).length;
+  const repeats = opinion.repeatsLeftOut ?? 0;
+  if (agreed > 0 || repeats > 0)
+    return (
+      <p>
+        {[
+          'Nothing new.',
+          agreed > 0 && `Agreed with ${plural(agreed, 'piece')} of earlier advice.`,
+          repeats > 0 && repeatsText(repeats),
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      </p>
+    );
   return <p>{`Nothing app-specific to add. Checks: ${checks} open.`}</p>;
 }
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** "2 repeats of earlier advice left out." */
+const repeatsText = (n: number) => `${plural(n, 'repeat')} of earlier advice left out.`;
 
 /** Who gave a second opinion: "GPT-6.1 Sol · OpenAI". */
 const modelName = (id: ModelChoice): string => modelWithProvider(modelOption(id));
@@ -167,6 +193,11 @@ function Item({
         </span>
       </div>
       {state === 'outdated' && <p className="small warn">{OUTDATED_NOTE}</p>}
+      {a.alsoRaisedBy && a.alsoRaisedBy.length > 0 && (
+        <p className="small muted advice-also">
+          Also raised by {a.alsoRaisedBy.map((r) => modelName(r.model)).join(', ')}
+        </p>
+      )}
       <dl className="advice-body">
         <dt>Noticed</dt>
         <dd>{a.noticed}</dd>
