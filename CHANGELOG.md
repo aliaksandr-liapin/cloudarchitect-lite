@@ -4,6 +4,8 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-11
+
 ### Fixed
 
 - Second opinion: asking again no longer adds advice that overlaps earlier advice. Advice in the same area about the same component, connector, container or AWS fact is left out when you dismissed it or it is done (and its components are unchanged); when it repeats open advice from another model, the earlier advice shows _Also raised by_ that model instead of a second copy. A record that only repeated earlier advice says so. The AI also now sees which components and facts earlier advice points at. Manual: [Second opinion](docs/manual/07-second-opinion.md).
@@ -187,7 +189,8 @@ First tagged pre-alpha. AI generation is not implemented yet.
 - CI: lint, typecheck, tests, build, eval harness, image builds with Trivy scans, install smoke test, CodeQL (fails on any finding), `pnpm audit`, gitleaks; release workflow with SBOM and build provenance.
 - Apache-2.0 license, NOTICE, code of conduct, support guide; README screenshots and an illustrated setup guide (`pnpm screenshots` regenerates them).
 
-[Unreleased]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.3.0...v0.3.1
