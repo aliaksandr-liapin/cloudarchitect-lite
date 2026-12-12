@@ -1,6 +1,7 @@
 import { awsCatalog, samples } from '@cloudarchitect/catalog';
 import {
   MODEL_OPTIONS,
+  modelWithProvider,
   Project,
   applyPatch,
   migrateProject,
@@ -627,11 +628,10 @@ export function App() {
     setToast({ text: CANCELLED });
   };
 
-  // Typical wait for the chosen model (benchmark median), shown next to the timer.
-  const typicalSeconds = Math.round(
-    MODEL_OPTIONS.find((m) => m.id === (modelState.choice ?? 'haiku'))?.benchmark
-      ?.medianLatencySeconds ?? 0,
-  );
+  // The chosen model: named in the busy banner, with its typical wait (benchmark median).
+  const chosenModel = MODEL_OPTIONS.find((m) => m.id === (modelState.choice ?? 'haiku'));
+  const typicalSeconds = Math.round(chosenModel?.benchmark?.medianLatencySeconds ?? 0);
+  const bannerModel = chosenModel && modelWithProvider(chosenModel);
 
   /** What to select once the commit that added it has rendered. */
   const pendingSelect = useRef<Selection | undefined>(undefined);
@@ -1662,13 +1662,19 @@ export function App() {
             </div>
           )}
           {reviewing && startedAt !== undefined && (
-            <BusyBanner step="reviewing" startedAt={startedAt} onCancel={cancelReview} />
+            <BusyBanner
+              step="reviewing"
+              startedAt={startedAt}
+              model={bannerModel}
+              onCancel={cancelReview}
+            />
           )}
           {step && startedAt !== undefined && (
             <BusyBanner
               step={step}
               startedAt={startedAt}
               typicalSeconds={step === 'checking' ? undefined : typicalSeconds}
+              model={bannerModel}
               onCancel={cancellable ? cancel : undefined}
             />
           )}

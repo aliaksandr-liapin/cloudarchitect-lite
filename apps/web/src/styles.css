@@ -1119,6 +1119,10 @@ button.primary > .spinner {
 .busy-step {
   font-weight: 600;
 }
+.busy-model {
+  color: var(--muted);
+  font-size: 13px;
+}
 .busy-time {
   color: var(--muted);
   font-size: 13px;
@@ -1384,4 +1388,9 @@ dialog.confirm::backdrop {
   padding: 1px 10px;
   font-size: 12px;
   line-height: 20px;
+}
+/* The model that gave the advice, at the far right of the advice heading. */
+.advice-model {
+  margin-left: auto;
+  white-space: nowrap;
 }

@@ -33,7 +33,8 @@ error you can retry, they come back with your answers.
 
 The design appears after about 30 to 65 seconds, depending on the model. While it is on its way, a
 banner over the top of the canvas says what is happening (_Reading your description…_, then
-_Drawing the diagram…_), with the seconds so far and the model's usual wait; **Cancel** in the
+_Drawing the diagram…_), which model is doing it (for example _GPT-6.1 Sol · OpenAI_), the seconds
+so far and the model's usual wait; **Cancel** in the
 banner stops it. The **Generate** button shows a small spinner meanwhile.
 
 - It uses only services from a curated catalog of 38 AWS services, placed in containers (cloud,

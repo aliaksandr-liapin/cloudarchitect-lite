@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ModelChoice, MODEL_OPTIONS, PROVIDERS, listedModels, modelOption } from './models.js';
+import {
+  ModelChoice,
+  MODEL_OPTIONS,
+  PROVIDERS,
+  listedModels,
+  modelOption,
+  modelWithProvider,
+} from './models.js';
 
 describe('model options', () => {
   it('has exactly one option per model choice', () => {
@@ -31,5 +38,19 @@ describe('model options', () => {
       'gpt-luna',
     ]);
     expect(modelOption('gpt-luna').repairLeadRules).toEqual(['VR-018']);
+  });
+});
+
+describe('modelWithProvider', () => {
+  it('adds the provider only when the model name does not already say it', () => {
+    expect(modelWithProvider({ label: 'GPT-6.1 Sol', provider: 'openai' })).toBe(
+      'GPT-6.1 Sol · OpenAI',
+    );
+    expect(modelWithProvider({ label: 'Claude Haiku 5.5', provider: 'anthropic' })).toBe(
+      'Claude Haiku 5.5',
+    );
+    expect(modelWithProvider({ label: 'Gemini 4 Argon', provider: 'google' })).toBe(
+      'Gemini 4 Argon',
+    );
   });
 });

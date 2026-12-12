@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup as render } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BusyBanner, formatElapsed, stepText } from './GenerationStatus';
+import { BusyBanner, formatElapsed, modelText, stepText } from './GenerationStatus';
 
 describe('busy status', () => {
   it('formats elapsed time in whole seconds', () => {
@@ -36,5 +36,18 @@ describe('busy status', () => {
     const html = render(createElement(BusyBanner, { step: 'checking', startedAt: Date.now() }));
     expect(html).toContain('Drawing the diagram…');
     expect(html).not.toContain('Cancel');
+  });
+
+  it('names the model and provider doing the step; the browser-side check has none', () => {
+    const model = 'GPT-6.1 Sol · OpenAI';
+    expect(modelText('reading', model)).toBe('GPT-6.1 Sol · OpenAI');
+    expect(modelText('reviewing', model)).toBe('GPT-6.1 Sol · OpenAI');
+    expect(modelText('checking', model)).toBe('');
+    expect(modelText('reading')).toBe('');
+    const html = render(
+      createElement(BusyBanner, { step: 'reviewing', startedAt: Date.now(), model }),
+    );
+    expect(html).toContain('Getting a second opinion…');
+    expect(html).toContain('<span class="busy-model">GPT-6.1 Sol · OpenAI</span>');
   });
 });
