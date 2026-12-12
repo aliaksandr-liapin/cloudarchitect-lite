@@ -1,6 +1,6 @@
 {
   "name": "@cloudarchitect/e2e",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "type": "module",
   "description": "Browser end-to-end regression test: the production images in Docker, AI providers replaced by a fake server replaying recorded responses.",
