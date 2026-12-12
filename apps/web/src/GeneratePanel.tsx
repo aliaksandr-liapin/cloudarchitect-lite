@@ -30,7 +30,7 @@ export function GeneratePanel({
 }: {
   hasDiagram: boolean;
   busy: boolean;
-  /** A generation is running; its progress and Cancel are shown over the canvas. */
+  /** A generation is running: the button shows a spinner; progress and Cancel are over the canvas. */
   generating?: boolean;
   onGenerate(input: GenerateInput): void;
 }) {
@@ -119,16 +119,14 @@ export function GeneratePanel({
             Install CloudArchitect Lite
           </a>
         </div>
-      ) : generating ? (
-        <p className="muted small">Generating… progress is shown on the canvas.</p>
-      ) : busy ? (
-        <p className="muted small">Working…</p>
       ) : (
         <button
           className="primary"
-          disabled={!prompt.trim()}
+          disabled={busy || !prompt.trim()}
+          aria-busy={generating || undefined}
           onClick={() => onGenerate({ prompt: prompt.trim(), toggles, reviewRequirements })}
         >
+          {generating && <span className="spinner" aria-hidden="true" />}
           Generate
         </button>
       )}

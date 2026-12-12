@@ -52,6 +52,10 @@ They are closed until you need them. Open one from the toolbar, use it, and clos
 **×** or the same toolbar button. Several can be open at once; they stack in a fixed order. The
 windows you leave open are remembered.
 
+To make a window wider or narrower, drag its right edge (from 280 px up to 720 px or 60% of the
+browser window, whichever is smaller). With the keyboard, Tab to the edge and use the Left and Right
+arrow keys. Each window remembers its own width; double-click the edge to go back to the default.
+
 ![The Checks window open over the canvas](images/checks-window.png)
 
 ## Dark mode

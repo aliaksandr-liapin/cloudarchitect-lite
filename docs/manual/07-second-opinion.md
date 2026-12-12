@@ -13,7 +13,9 @@ which has no AI.
 
 Click **Get a second opinion** in the toolbar (or the same button in the Second opinion window).
 It uses the model chosen in the **AI model** window, is charged like a generation and counts
-towards the same daily and monthly limits. The button is greyed out, with the reason on hover,
+towards the same daily and monthly limits. While the AI works, a banner over the top of the canvas
+says _Getting a second opinion…_ with the model doing it and the seconds so far, and its **Cancel** stops the request; the
+button shows a small spinner. The button is greyed out, with the reason on hover,
 when there is no diagram yet or the AI service is not set up.
 
 The AI provider receives the diagram, the requirements, the current checks and the earlier advice
@@ -92,7 +94,9 @@ here since this advice._ Its canvas marker turns dashed.
 
 Ask again after you change the design. The AI sees all earlier advice with its status, does not
 repeat it, and marks the open items your changes have addressed as done (_Resolved by a later
-second opinion_). The window lists every second opinion since the last generation, newest first.
+second opinion_). The window lists every second opinion since the last generation, newest first, each headed with
+its date and the model that gave it; every piece of advice also names its model on the right, so
+advice from different models stays easy to tell apart.
 
 Advice is part of the project: it is in the exported JSON. A new generation starts with none;
 the diagram it replaces is kept in [Versions](06-versions-import-export.md) with its advice.

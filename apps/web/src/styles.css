@@ -16,6 +16,17 @@
   --add: #1a7f37;
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
   --advice: #7c3aed;
+  /*
+   * Spacing scale for gaps, margins and padding. The rhythm: a paragraph and the control after it
+   * are --space-3 apart; tool window bodies and side panel sections are inset by --space-3 or
+   * --space-4; floating cards (questions, dialogs) are padded --space-4 by --space-5.
+   */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
   color-scheme: light;
   font-family:
     system-ui,
@@ -216,30 +227,40 @@ button.link {
 .side-scroll {
   height: 100%;
   overflow: auto;
-  padding: 0 16px 12px;
+  padding: 0 var(--space-4) var(--space-3);
 }
 .side h2 {
   font-size: 1.1em;
   font-weight: 600;
-  margin: 16px 0 8px;
+  margin: var(--space-4) 0 var(--space-2);
   padding-bottom: 6px;
   border-bottom: 1px solid var(--line);
 }
-/* Generate and the design options stay in view while the rest of the panel scrolls. */
+/*
+ * Generate and the design options stay in view while the rest of the panel scrolls. One gap
+ * between all its parts, so the replace hint never sits on the Generate button.
+ */
 .side .generate {
   position: sticky;
   top: 0;
   z-index: 2;
-  margin: 0 -16px;
-  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4) var(--space-4);
   background: var(--panel);
   border-bottom: 1px solid var(--line);
-  /* Never taller than the panel, so Generate/Cancel stay reachable. */
+  /* Never taller than the panel, so Generate stays reachable. */
   max-height: 70%;
   overflow: auto;
 }
-.side .generate h2 {
-  margin-top: 0;
+.side .generate > * {
+  flex: none;
+  margin: 0;
+}
+.side .generate > button {
+  align-self: flex-start;
 }
 .side .small,
 .side .chip,
@@ -254,20 +275,25 @@ button.link {
 .tool-toggles {
   margin-left: 8px;
 }
+/* As wide as the widest open window (each has its own, resizable width; see freeArea). */
 .tool-windows {
   position: absolute;
-  left: 12px;
-  top: 12px;
+  left: var(--space-3);
+  top: var(--space-3);
   bottom: 132px;
-  width: 320px;
+  max-width: calc(100% - 2 * var(--space-3));
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
+  gap: var(--space-2);
   z-index: 5;
   pointer-events: none;
 }
 .tool-window {
+  position: relative;
   pointer-events: auto;
+  width: var(--window-w, 320px);
+  max-width: 100%;
   flex: 1 1 0;
   min-height: 0;
   display: flex;
@@ -281,8 +307,8 @@ button.link {
 .tool-window > header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px 6px 12px;
+  gap: var(--space-2);
+  padding: 6px var(--space-2) 6px var(--space-3);
   border-bottom: 1px solid var(--line);
   background: var(--ctr);
   border-radius: 8px 8px 0 0;
@@ -302,7 +328,28 @@ button.link {
 .tool-window-body {
   overflow: auto;
   min-height: 0;
-  padding: 8px 12px 12px;
+  padding: var(--space-3);
+}
+/* The body's padding is the only space above the first line and below the last. */
+.tool-window-body > :first-child,
+.tool-window-body > :first-child > :first-child {
+  margin-top: 0;
+}
+.tool-window-body > :last-child,
+.tool-window-body > :last-child > :last-child {
+  margin-bottom: 0;
+}
+.tool-window-body p {
+  margin: 0 0 var(--space-3);
+}
+/* The tool window's handle sits on its right edge, clear of the rounded corners (two classes: the
+   general .resize-handle rule below would otherwise put it on the left). */
+.resize-handle.tool-window-resize {
+  left: auto;
+  right: -4px;
+  top: var(--space-2);
+  bottom: var(--space-2);
+  border-radius: 4px;
 }
 .side .small {
   font-size: 13px;
@@ -576,8 +623,12 @@ button.link {
   .resize-handle {
     display: none;
   }
+  /* Full width on a phone: the saved widths do not apply. */
   .tool-windows {
-    right: 12px;
+    right: var(--space-3);
+    align-items: stretch;
+  }
+  .tool-window {
     width: auto;
   }
   .bar {
@@ -729,7 +780,7 @@ table.models caption {
 }
 /* Generate panel: the replace hint, and the demo's "no AI" callout. */
 .hint {
-  margin: 0;
+  margin: 0 0 var(--space-3);
   font-size: 13px;
   color: var(--text);
 }
@@ -737,8 +788,8 @@ table.models caption {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--accent);
   border-left-width: 4px;
   border-radius: 6px;
@@ -790,7 +841,7 @@ table.models caption {
   max-height: 50vh;
 }
 .generate .field {
-  margin: 0 0 8px;
+  margin: 0;
 }
 .counter {
   align-self: flex-end;
@@ -921,14 +972,18 @@ button.advice-mark:not(:disabled):hover {
 }
 .opinion {
   display: grid;
-  gap: 8px;
+  gap: var(--space-3);
   font-size: 13px;
+}
+/* Grid items do not collapse margins: the gap alone spaces them. */
+.tool-window-body .opinion p {
+  margin: 0;
 }
 .opinion > .primary {
   justify-self: start;
 }
 .opinion-record h3 {
-  margin: 8px 0 4px;
+  margin: 0 0 var(--space-2);
   font-weight: 600;
 }
 .advice-list {
@@ -999,48 +1054,78 @@ button.advice-mark:not(:disabled):hover {
   align-items: center;
   margin: 8px 0;
 }
-.gen-status .row {
-  align-items: center;
-  gap: 8px;
-}
-.gen-current {
-  font-weight: 600;
-}
+/* A spinner fits inline, also inside a button. */
 .spinner {
+  display: inline-block;
+  flex: none;
   width: 14px;
   height: 14px;
   border: 2px solid var(--line);
   border-top-color: var(--accent);
   border-radius: 50%;
+  vertical-align: -2px;
   animation: spin 0.9s linear infinite;
+}
+button > .spinner {
+  margin-right: var(--space-2);
+}
+button.primary > .spinner {
+  border-color: color-mix(in srgb, var(--panel) 40%, transparent);
+  border-top-color: var(--panel);
 }
 @keyframes spin {
   to {
     transform: rotate(360deg);
   }
 }
+/* No spinning: a still dot says "busy" instead. */
 @media (prefers-reduced-motion: reduce) {
   .spinner {
     animation: none;
     border-top-color: var(--line);
     background: var(--accent);
   }
+  button.primary > .spinner {
+    border-top-color: transparent;
+    background: var(--panel);
+  }
 }
-.gen-steps {
-  margin: 8px 0 4px;
-  padding-left: 20px;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.gen-steps li.current {
+/*
+ * Busy banner: over the top of the canvas, centred, while a generation or a second opinion runs.
+ * Above the tool windows and the question card, so its Cancel is always reachable.
+ */
+.busy-banner {
+  position: absolute;
+  top: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100% - 2 * var(--space-3));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
   color: var(--text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.busy-banner:not(:has(button)) {
+  padding-right: var(--space-4);
+}
+.busy-step {
   font-weight: 600;
 }
-.gen-steps li.done::marker {
-  content: '✓ ';
+.busy-model {
+  color: var(--muted);
+  font-size: 13px;
 }
-.gen-time {
-  margin: 4px 0 0;
+.busy-time {
+  color: var(--muted);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .canvas.is-busy .react-flow {
@@ -1056,39 +1141,16 @@ button.advice-mark:not(:disabled):hover {
   z-index: 10;
   display: grid;
   place-items: start center;
-  padding: 24px 16px;
+  padding: var(--space-6) var(--space-4);
   overflow: auto;
   background: color-mix(in srgb, var(--bg) 70%, transparent);
 }
 .overlay[hidden] {
   display: none;
 }
-/* Generation progress, in the middle of the canvas so it is seen even with the side panel hidden. */
-.gen-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 11;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  pointer-events: none;
-}
-.gen-overlay .gen-status {
-  pointer-events: auto;
-  width: min(380px, 100%);
-  padding: 16px 20px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-}
-.gen-overlay .gen-current {
-  font-size: 16px;
-}
 .clarify {
   width: min(640px, 100%);
-  padding: 16px 20px;
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel);
@@ -1096,17 +1158,17 @@ button.advice-mark:not(:disabled):hover {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 .clarify h2 {
-  margin-top: 0;
+  margin: 0 0 var(--space-3);
   font-size: 16px;
 }
 .clarify h3 {
   font-size: 14px;
-  margin: 16px 0 8px;
+  margin: var(--space-4) 0 var(--space-2);
 }
 .question {
   border: none;
   padding: 0;
-  margin: 0 0 14px;
+  margin: 0 0 var(--space-4);
 }
 .question legend {
   padding: 0;
@@ -1129,8 +1191,11 @@ button.advice-mark:not(:disabled):hover {
 .reqs .badge {
   padding-top: 8px;
 }
+.clarify > p {
+  margin: var(--space-3) 0 0;
+}
 .clarify > .row {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 .warn {
   color: var(--warning);
@@ -1167,11 +1232,18 @@ button.advice-mark:not(:disabled):hover {
 }
 dialog.confirm {
   max-width: 440px;
-  padding: 16px 20px;
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel);
   color: var(--text);
+}
+/* Same space above the message as below the buttons. */
+dialog.confirm p {
+  margin: 0;
+}
+dialog.confirm .row {
+  margin-top: var(--space-4);
 }
 dialog.confirm::backdrop {
   background: rgba(0, 0, 0, 0.35);
@@ -1253,18 +1325,16 @@ dialog.confirm::backdrop {
   color: var(--error);
 }
 .model-group h3 {
-  margin: 12px 0 4px;
+  margin: var(--space-3) 0 var(--space-1);
   font-size: 1em;
 }
 
 .add-panel input[type='search'] {
-  width: 100%;
-  box-sizing: border-box;
-  margin: 4px 0 8px;
+  margin: 0 0 var(--space-2);
 }
 .add-group h3 {
   font-size: 12px;
-  margin: 8px 0 4px;
+  margin: var(--space-3) 0 var(--space-1);
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -1318,4 +1388,9 @@ dialog.confirm::backdrop {
   padding: 1px 10px;
   font-size: 12px;
   line-height: 20px;
+}
+/* The model that gave the advice, at the far right of the advice heading. */
+.advice-model {
+  margin-left: auto;
+  white-space: nowrap;
 }

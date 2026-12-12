@@ -15,6 +15,7 @@ import { FAKE_KEYS, startStack, type Stack } from '../src/stack.ts';
 import { PROMPTS } from '../src/prompts.ts';
 import { REVIEW_FIXTURES, type Provider } from '../fake-ai/fixtures.ts';
 import {
+  CANVAS_TIMEOUT_MS,
   canvas,
   closeWindows,
   download,
@@ -76,6 +77,46 @@ test('setup', async () => {
   });
 });
 
+/** The busy banner over the top of the canvas (generation or second opinion). */
+const banner = () => page.getByRole('region', { name: 'Architecture canvas' }).getByRole('status');
+
+test('the busy banner shows the generation step, and its Cancel stops the generation', async () => {
+  // Held, then dropped: the request never reaches the fake AI, so no replay is used up. The
+  // handler must finish before unroute, or the still-paused request would go through.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let dropped = () => {};
+  const handled = new Promise<void>((resolve) => (dropped = resolve));
+  // A function, not a glob: only this exact path (not /continue), whatever the host.
+  const url = (u: URL) => u.pathname === '/api/ai/generate';
+  const calls = (await fakeLog(stack.control)).length;
+  await page.route(url, async (route) => {
+    await held;
+    await route.abort().catch(() => {});
+    dropped();
+  });
+  await page.getByPlaceholder('Describe your application').fill(PROMPTS.anthropic[0]!);
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+
+  await expect(banner()).toContainText('Reading your description…');
+  await expect(banner()).toContainText(/\d+ s/);
+  // The Generate button stays in place, disabled, with a spinner.
+  const button = page.getByRole('button', { name: 'Generate', exact: true });
+  await expect(button).toBeDisabled();
+  await expect(button).toHaveAttribute('aria-busy', 'true');
+
+  await banner().getByRole('button', { name: 'Cancel' }).click();
+  await expect(banner()).toHaveCount(0);
+  const toast = page.getByRole('status').filter({ hasText: 'Generation cancelled.' });
+  await expect(toast).toBeVisible();
+  await expect(button).toBeEnabled();
+  release();
+  await handled;
+  await page.unroute(url);
+  await toast.getByRole('button', { name: 'Dismiss' }).click();
+  expect((await fakeLog(stack.control)).length).toBe(calls);
+});
+
 for (const provider of ['anthropic', 'openai', 'google'] as const) {
   test(`${provider} after a 429`, async () => {
     const [expected] = await expectedDesigns(provider);
@@ -112,7 +153,25 @@ test('second opinion: questions, answers, advice, dismiss, undo keeps advice', a
   };
   page.on('request', onRequest);
 
-  await page.getByRole('banner').getByRole('button', { name: 'Get a second opinion' }).click();
+  // Hold the first call until the banner is checked; unroute only once it has been sent on.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let sent = () => {};
+  const passed = new Promise<void>((resolve) => (sent = resolve));
+  const url = (u: URL) => u.pathname === '/api/ai/review';
+  await page.route(url, async (route) => {
+    await held;
+    await route.continue();
+    sent();
+  });
+  const ask = page.getByRole('banner').getByRole('button', { name: 'Get a second opinion' });
+  await ask.click();
+  await expect(banner()).toContainText('Getting a second opinion…');
+  await expect(banner().getByRole('button', { name: 'Cancel' })).toBeVisible();
+  await expect(ask).toHaveAttribute('aria-busy', 'true');
+  release();
+  await passed;
+  await page.unroute(url);
   const questions = page.getByRole('region', { name: 'Second opinion questions' });
   await expect(questions).toBeVisible({ timeout: GENERATION_TIMEOUT_MS });
   await expect(questions.getByText('How many bookings a day do you expect?')).toBeVisible();
@@ -261,6 +320,46 @@ test('export with history and import restores versions', async () => {
   await expect(page.getByRole('button', { name: /^Versions \(\d+\)$/ })).toHaveText(
     `Versions (${Math.min(before + 1, 10)})`,
   );
+});
+
+test('a tool window is resized by its handle and keeps the width after a reload', async () => {
+  await openWindow(page, 'Second opinion');
+  const win = page.getByRole('region', { name: 'Second opinion', exact: true });
+  const handle = page.getByRole('separator', { name: 'Resize Second opinion' });
+  const width = async () => Math.round((await win.boundingBox())!.width);
+  expect(await width()).toBe(320);
+  await expect(handle).toHaveAttribute('aria-valuenow', '320');
+  await expect(handle).toHaveAttribute('aria-valuemin', '280');
+
+  const box = (await handle.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 100, y, { steps: 5 });
+  await page.mouse.move(box.x + box.width / 2 + 200, y, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(width).toBeGreaterThanOrEqual(510);
+  const dragged = await width();
+  expect(dragged).toBeLessThanOrEqual(530);
+  await expect(handle).toHaveAttribute('aria-valuenow', String(dragged));
+
+  // The arrow keys step 16 px.
+  await handle.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(width).toBe(dragged - 16);
+
+  await page.reload();
+  // Open windows are remembered too.
+  await expect(win).toBeVisible({ timeout: CANVAS_TIMEOUT_MS });
+  await expect.poll(width).toBe(dragged - 16);
+
+  // Double-click: back to the default width, also after a reload.
+  await handle.dblclick();
+  await expect.poll(width).toBe(320);
+  await page.reload();
+  await expect(win).toBeVisible({ timeout: CANVAS_TIMEOUT_MS });
+  expect(await width()).toBe(320);
+  await closeWindows(page);
 });
 
 /** Mermaid's own parser, loaded into a blank page (the app does not ship Mermaid). */

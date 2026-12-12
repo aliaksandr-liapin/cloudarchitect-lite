@@ -106,6 +106,15 @@ describe('SecondOpinionPanel', () => {
     expect(html).toContain('>Dismiss<');
   });
 
+  it('names the model on each record and on each piece of advice', () => {
+    const html = render(withOne);
+    // The name already says Claude, so no provider is added.
+    expect(html).toContain('· Claude Sonnet 5.5</h3>');
+    expect(html).toContain(
+      '<span class="advice-model small muted" title="The model that gave this advice">Claude Sonnet 5.5</span>',
+    );
+  });
+
   it('shows "removed requirement" for a cited requirement that no longer exists', () => {
     const html = render({ ...withOne, requirements: [] });
     expect(html).toContain('R1: removed requirement');

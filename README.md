@@ -94,7 +94,7 @@ Only what generation needs, and only to the AI provider of the model you picked:
 The design is a JSON project (components, connections, containers such as VPCs and subnets) checked against a schema. That makes it possible to restrict services to a catalog, run deterministic rules on it, edit it on a canvas, and export it as JSON, PNG or SVG. A picture could only be looked at.
 
 **What do the rules check, and how is that different from an AI review?**
-26 deterministic rules (plain code, not the model) check the graph after generation and after every edit, for example a database outside a VPC, a database in a public subnet, or a queue consumer without a dead-letter queue. They catch the same problems every time. An AI review that critiques the whole design is planned for 0.5; it will add judgement on top of the rules, not replace them.
+26 deterministic rules (plain code, not the model) check the graph after generation and after every edit, for example a database outside a VPC, a database in a public subnet, or a queue consumer without a dead-letter queue. They catch the same problems every time. Since 0.5 (unreleased), the [second opinion](docs/manual/07-second-opinion.md) adds AI judgement specific to your app on top of the rules, never in place of them: the rules stay the only verified checks.
 
 **Does it work offline?**
 Editing, validation and export work without internet or an API key. Generation needs your AI provider. Without internet on first start, diagrams use generic tiles instead of the AWS icons.

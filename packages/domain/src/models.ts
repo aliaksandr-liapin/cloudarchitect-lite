@@ -24,6 +24,15 @@ export const PROVIDER_LABEL: Record<Provider, string> = {
   google: 'Gemini',
 };
 
+/**
+ * A model's name with its provider, for saying who did the work: "GPT-6.1 Sol · OpenAI". The
+ * provider is left out when the name already says it ("Claude Haiku 5.5", "Gemini 4 Argon").
+ */
+export function modelWithProvider(m: { label: string; provider: Provider }): string {
+  const p = PROVIDER_LABEL[m.provider];
+  return m.label.includes(p) ? m.label : `${m.label} · ${p}`;
+}
+
 export interface ModelBenchmark {
   measuredAt: string;
   runId: string;

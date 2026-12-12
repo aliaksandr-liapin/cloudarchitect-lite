@@ -2,7 +2,7 @@
  * Which tool windows (Add, Checks, Second opinion, Versions, AI model) are open, kept per browser.
  * The Checks window keeps its stored id `findings`, so saved preferences stay valid.
  */
-import { readPref } from './prefs';
+import { readPref, writePref } from './prefs';
 
 export type ToolWindowId = 'add' | 'findings' | 'opinion' | 'versions' | 'model';
 
@@ -37,6 +37,55 @@ export function readOpenWindows(): ToolWindowId[] {
 export function toggleWindow(open: readonly ToolWindowId[], id: ToolWindowId): ToolWindowId[] {
   const next = open.includes(id) ? open.filter((w) => w !== id) : [...open, id];
   return TOOL_WINDOWS.filter((w) => next.includes(w));
+}
+
+export const WINDOW_WIDTHS_KEY = 'cloudarchitect.toolWindowWidths';
+export const WINDOW_WIDTH_DEFAULT = 320;
+export const WINDOW_WIDTH_MIN = 280;
+export const WINDOW_WIDTH_STEP = 16;
+const WINDOW_WIDTH_MAX = 720;
+
+/** Widths the user dragged a tool window to; a window without one has the default width. */
+export type WindowWidths = Partial<Record<ToolWindowId, number>>;
+
+/** 720 px or 60% of the browser window, whichever is smaller; the minimum wins on a narrow one. */
+export function maxWindowWidth(viewport: number): number {
+  return Math.max(WINDOW_WIDTH_MIN, Math.min(WINDOW_WIDTH_MAX, Math.floor(viewport * 0.6)));
+}
+
+export function clampWindowWidth(width: number, viewport: number): number {
+  return Math.max(WINDOW_WIDTH_MIN, Math.min(width, maxWindowWidth(viewport)));
+}
+
+/** The width a window shows at: the saved one, else the default, clamped to the browser window. */
+export function windowWidth(widths: WindowWidths, id: ToolWindowId, viewport: number): number {
+  return clampWindowWidth(widths[id] ?? WINDOW_WIDTH_DEFAULT, viewport);
+}
+
+/** Known ids with a positive width; undefined when the value is not a JSON object. */
+export function parseWindowWidths(raw: string): WindowWidths | undefined {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+  const saved = value as Record<string, unknown>;
+  const widths: WindowWidths = {};
+  for (const id of TOOL_WINDOWS) {
+    const w = saved[id];
+    if (typeof w === 'number' && Number.isFinite(w) && w > 0) widths[id] = w;
+  }
+  return widths;
+}
+
+export function readWindowWidths(): WindowWidths {
+  return readPref(WINDOW_WIDTHS_KEY, parseWindowWidths, {});
+}
+
+export function writeWindowWidths(widths: WindowWidths): void {
+  writePref(WINDOW_WIDTHS_KEY, JSON.stringify(widths));
 }
 
 /** A screen rectangle, as from getBoundingClientRect. */

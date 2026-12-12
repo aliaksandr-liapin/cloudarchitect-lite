@@ -2,8 +2,10 @@ import { awsCatalog } from '@cloudarchitect/catalog';
 import {
   adviceState,
   modelOption,
+  modelWithProvider,
   type Advice,
   type AdviceStatus,
+  type ModelChoice,
   type Project,
   type ReviewTopic,
   type SecondOpinion,
@@ -59,13 +61,15 @@ type Props = {
   onSelect(ids: string[]): void;
   onAsk(): void;
   busy: boolean;
+  /** A second opinion is being asked for: its button shows a spinner. */
+  running?: boolean;
   /** Why "Get a second opinion" cannot run now; disables it. */
   unavailable?: string;
 };
 
 /** The Second opinion window: every record since the last generation, newest first. */
 export function SecondOpinionPanel(props: Props) {
-  const { project, busy, onAsk, unavailable } = props;
+  const { project, busy, running = false, onAsk, unavailable } = props;
   const records = [...project.secondOpinions].sort((x, y) =>
     x.createdAt < y.createdAt ? 1 : x.createdAt > y.createdAt ? -1 : 0,
   );
@@ -76,8 +80,10 @@ export function SecondOpinionPanel(props: Props) {
         className="primary"
         disabled={busy || Boolean(unavailable)}
         title={unavailable}
+        aria-busy={running || undefined}
         onClick={onAsk}
       >
+        {running && <span className="spinner" aria-hidden="true" />}
         Get a second opinion
       </button>
       {unavailable && <p className="muted small">{unavailable}</p>}
@@ -89,14 +95,14 @@ export function SecondOpinionPanel(props: Props) {
           aria-label={`Second opinion ${when(o.createdAt)}`}
         >
           <h3 className="small muted">
-            {when(o.createdAt)} · {modelOption(o.model)?.label ?? o.model}
+            {when(o.createdAt)} · {modelName(o.model)}
           </h3>
           {o.advice.length === 0 ? (
             <Empty {...props} opinion={o} />
           ) : (
             <ul className="advice-list">
               {o.advice.map((a) => (
-                <Item key={a.id} {...props} advice={a} />
+                <Item key={a.id} {...props} advice={a} model={o.model} />
               ))}
             </ul>
           )}
@@ -118,7 +124,17 @@ function Empty({ project, checks, opinion }: Props & { opinion: SecondOpinion })
   return <p>{`Nothing app-specific to add. Checks: ${checks} open.`}</p>;
 }
 
-function Item({ project, advice: a, onStatus, onSelect, busy }: Props & { advice: Advice }) {
+/** Who gave a second opinion: "GPT-6.1 Sol · OpenAI". */
+const modelName = (id: ModelChoice): string => modelWithProvider(modelOption(id));
+
+function Item({
+  project,
+  advice: a,
+  model,
+  onStatus,
+  onSelect,
+  busy,
+}: Props & { advice: Advice; model: ModelChoice }) {
   const [dismissing, setDismissing] = useState(false);
   const state = adviceState(project, a);
   const targets = adviceTargets(project, a);
@@ -146,6 +162,9 @@ function Item({ project, advice: a, onStatus, onSelect, busy }: Props & { advice
           <strong className="advice-title">{a.title}</strong>
         )}
         {state !== 'open' && <span className={`badge advice-state is-${state}`}>{state}</span>}
+        <span className="advice-model small muted" title="The model that gave this advice">
+          {modelOption(model).label}
+        </span>
       </div>
       {state === 'outdated' && <p className="small warn">{OUTDATED_NOTE}</p>}
       <dl className="advice-body">
