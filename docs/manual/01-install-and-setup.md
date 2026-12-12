@@ -12,12 +12,12 @@ Run one command in an empty folder:
 
 ```bash
 # macOS and Linux
-curl -fsSLO https://raw.githubusercontent.com/aliaksandr-liapin/cloudarchitect-lite/v0.4.0/compose.yaml && docker compose up
+curl -fsSLO https://raw.githubusercontent.com/aliaksandr-liapin/cloudarchitect-lite/v0.5.0/compose.yaml && docker compose up
 ```
 
 ```powershell
 # Windows (PowerShell)
-curl.exe -fsSLO https://raw.githubusercontent.com/aliaksandr-liapin/cloudarchitect-lite/v0.4.0/compose.yaml; docker compose up
+curl.exe -fsSLO https://raw.githubusercontent.com/aliaksandr-liapin/cloudarchitect-lite/v0.5.0/compose.yaml; docker compose up
 ```
 
 When it is ready, the terminal prints a setup link such as
