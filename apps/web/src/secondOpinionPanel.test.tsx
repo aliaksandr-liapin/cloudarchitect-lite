@@ -255,3 +255,21 @@ describe('SecondOpinionPanel', () => {
     expect(dismissNote('   ')).toBeUndefined();
   });
 });
+
+describe('SecondOpinionPanel note', () => {
+  it('shows a note above the records when given one', () => {
+    const html = renderToStaticMarkup(
+      <SecondOpinionPanel
+        project={{ ...base, secondOpinions: [opinion('o1', [mkAdvice('a1')])] }}
+        checks={0}
+        onStatus={vi.fn()}
+        onSelect={vi.fn()}
+        onAsk={vi.fn()}
+        busy={false}
+        note="Example: a recorded run."
+      />,
+    );
+    expect(html).toContain('<p class="opinion-note small">Example: a recorded run.</p>');
+    expect(html.indexOf('Example: a recorded run.')).toBeLessThan(html.indexOf('opinion-record'));
+  });
+});

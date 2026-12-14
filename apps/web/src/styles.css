@@ -979,6 +979,14 @@ button.advice-mark:not(:disabled):hover {
 .tool-window-body .opinion p {
   margin: 0;
 }
+.opinion-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--advice);
+  background: color-mix(in srgb, var(--advice) 8%, transparent);
+  border-radius: 4px;
+}
+
 .opinion > .primary {
   justify-self: start;
 }

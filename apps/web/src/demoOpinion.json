@@ -1,0 +1,130 @@
+{
+  "id": "07b3fcf2-912f-4a8b-ac42-531ed21c6987",
+  "createdAt": "2026-12-14T17:15:53.017Z",
+  "model": "haiku",
+  "contentHash": "1f5334e0",
+  "questionsAsked": [],
+  "advice": [
+    {
+      "id": "6903a957-6e5c-402f-ad53-15e0e72625f1",
+      "area": "reliability",
+      "title": "Thumbnail writes may retrigger the thumbnail function in a loop",
+      "noticed": "The thumbnail generator writes thumbnails back to the same photo bucket (e10) that fires an ObjectCreated event into the same function (e9). No prefix or suffix filter is shown on that notification.",
+      "whyHere": "Every photo upload would also create thumbnail objects, which would invoke the generator again. Each extra invocation adds Lambda cost and can fill the failure queue with work that never ends. Upload volume is not stated, so the cost of this loop cannot be sized.",
+      "action": "Write thumbnails under a separate prefix and limit the ObjectCreated notification to the originals prefix, or write thumbnails to a different bucket. Confirm the filter is set before the first upload.",
+      "requirementIds": ["R5"],
+      "nodeIds": ["photos", "fn-thumb"],
+      "edgeIds": ["e9", "e10"],
+      "containerIds": ["region"],
+      "factIds": [],
+      "docUrls": ["https://docs.aws.amazon.com/s3/", "https://docs.aws.amazon.com/lambda/"],
+      "status": "open",
+      "basisHash": "72258f7c"
+    },
+    {
+      "id": "780bc096-a422-468c-944e-f7773fbd1126",
+      "area": "reliability",
+      "title": "Subscriber write and welcome email are separate calls and can diverge",
+      "noticed": "The API handler writes the subscriber to the database (e6) and then invokes SES to send the welcome email (e7) as a separate step.",
+      "whyHere": "If the email call fails after the write succeeds, the subscriber exists but never gets the welcome email (R4), and nothing retries it. Email volume depends on subscribe volume, which is not stated.",
+      "action": "Record the new subscriber and derive the email from a DynamoDB Streams event on that table, so the email is sent from the committed write. Let the stream consumer retry failed sends.",
+      "requirementIds": ["R4", "R3"],
+      "nodeIds": ["db", "fn-api", "mail"],
+      "edgeIds": ["e6", "e7"],
+      "containerIds": ["region"],
+      "factIds": ["FACT-006"],
+      "docUrls": ["https://docs.aws.amazon.com/dynamodb/", "https://docs.aws.amazon.com/ses/"],
+      "status": "open",
+      "basisHash": "803ba0ca"
+    },
+    {
+      "id": "6798624f-1612-4000-9b37-2d0488772904",
+      "area": "security",
+      "title": "Direct API access bypasses CloudFront and its protection",
+      "noticed": "CloudFront forwards /api/* to the REST API (e3), but the API has its own public endpoint. Nothing in the diagram stops requests from going to it directly, and no WAF is shown.",
+      "whyHere": "Subscribe requests are open to anyone while bot handling is still open (R7). Traffic that skips CloudFront would also skip any edge filtering. The API is a REST API, so AWS WAF can attach to its stage directly.",
+      "action": "Attach AWS WAF to the REST API stage with rate-based rules on the subscribe route. Restrict the API origin so it only accepts requests from CloudFront, or put the same WAF rules on CloudFront.",
+      "requirementIds": ["R2", "R7"],
+      "nodeIds": ["api", "cdn"],
+      "edgeIds": ["e3"],
+      "containerIds": ["region"],
+      "factIds": ["FACT-001"],
+      "docUrls": [
+        "https://docs.aws.amazon.com/apigateway/",
+        "https://docs.aws.amazon.com/cloudfront/"
+      ],
+      "status": "open",
+      "basisHash": "555b5c49"
+    },
+    {
+      "id": "02b48978-24ff-4925-b713-dcd78b69a552",
+      "area": "fit",
+      "title": "Cognito authorizer on the whole API may block public subscribe",
+      "noticed": "The Blog API uses a Cognito authorizer (configuration on api), and the diagram shows no split between author routes and reader routes.",
+      "whyHere": "R6 requires sign-in only for authors writing posts and uploading photos. Subscribing is a reader action, so a single authorizer on every route would stop readers from subscribing. Which routes are public is not stated.",
+      "action": "Confirm which routes are public. Apply the Cognito authorizer only to author write routes, and leave read and subscribe routes open to the rate limits and bot handling from R7.",
+      "requirementIds": ["R2", "R6", "R7"],
+      "nodeIds": ["api", "auth"],
+      "edgeIds": ["e4", "e5"],
+      "containerIds": ["region"],
+      "factIds": [],
+      "docUrls": [
+        "https://docs.aws.amazon.com/apigateway/",
+        "https://docs.aws.amazon.com/cognito/"
+      ],
+      "status": "open",
+      "basisHash": "79ea66d7"
+    },
+    {
+      "id": "af767e41-47d1-4df1-9ab9-beb012d8c017",
+      "area": "cost",
+      "title": "Cache read responses at the edge for read-heavy posts",
+      "noticed": "Posts are served through CloudFront's /api/* origin (e3), but the diagram shows no caching on that path. Each read reaches the API, the handler and DynamoDB (e5, e6).",
+      "whyHere": "The requirements say reads are heavy and writes are rare (R3), and the site must be fast worldwide (R1). Caching post reads at CloudFront would cut Lambda and DynamoDB read cost and latency. Traffic is not stated, so the saving cannot be sized; if reads stay low, the saving is small.",
+      "action": "Enable caching on the /api/* behavior for post GET routes with a short TTL, and invalidate or expire entries when a post is published. Keep subscriber routes uncached.",
+      "requirementIds": ["R1", "R3"],
+      "nodeIds": ["cdn", "db", "fn-api"],
+      "edgeIds": ["e3", "e6"],
+      "containerIds": ["cloud"],
+      "factIds": [],
+      "docUrls": [
+        "https://docs.aws.amazon.com/cloudfront/",
+        "https://docs.aws.amazon.com/dynamodb/"
+      ],
+      "status": "open",
+      "basisHash": "1978b9ed"
+    },
+    {
+      "id": "3eb5b1d1-eb64-43a0-aa87-5e5cc8c00d2c",
+      "area": "reliability",
+      "title": "Presigned upload URLs expire with the Lambda role's credentials",
+      "noticed": "The API handler creates a presigned upload URL (e8) using the Lambda role, and that role's credentials are short-lived.",
+      "whyHere": "A URL signed this way stops working when the role credentials expire, which is usually within hours and not the multi-day lifetime a URL might suggest. Uploads that start late or retry after a delay would fail with no clear cause. Upload size and timing are not stated.",
+      "action": "Set the URL lifetime to cover the longest expected upload, and have the client request a new URL when an upload fails. If uploads are long or delayed, move URL signing to a longer-lived principal.",
+      "requirementIds": ["R5"],
+      "nodeIds": ["fn-api", "photos"],
+      "edgeIds": ["e8"],
+      "containerIds": ["region"],
+      "factIds": ["FACT-004"],
+      "docUrls": ["https://docs.aws.amazon.com/lambda/", "https://docs.aws.amazon.com/s3/"],
+      "status": "open",
+      "basisHash": "8f7e2c13"
+    },
+    {
+      "id": "fad3a72a-5820-4411-b346-87239aa8e5e1",
+      "area": "operations",
+      "title": "Failed thumbnails have a queue but no alarm",
+      "noticed": "Failed thumbnail work is sent to the dead-letter queue (e11), but the observability node (obs) has no connection to it and no requirement ties it to any node.",
+      "whyHere": "Photo thumbnails are a user-facing feature (R5). A failure that lands in the queue with no alarm would go unnoticed, and authors would see photos with no thumbnail. The queue's redrive policy also needs a retention period and a maximum receive count, which are not shown.",
+      "action": "Add an alarm on the dead-letter queue depth and on thumbnail function errors through the observability node, and set a retention period and redrive count on the queue.",
+      "requirementIds": ["R5"],
+      "nodeIds": ["dlq", "obs"],
+      "edgeIds": ["e11"],
+      "containerIds": ["region"],
+      "factIds": ["FACT-002"],
+      "docUrls": ["https://docs.aws.amazon.com/sqs/", "https://docs.aws.amazon.com/cloudwatch/"],
+      "status": "open",
+      "basisHash": "320a1904"
+    }
+  ]
+}

@@ -6,8 +6,11 @@ requirements and its checks, and gives advice that only makes sense for this app
 it in one line: _AI advice for this app, based on its requirements and AWS facts. Can be wrong;
 you decide._
 
-It works on any diagram, generated or drawn by hand. It is not available in the public demo,
-which has no AI.
+It works on any diagram, generated or drawn by hand. The public demo has no AI, so its button is
+greyed out there. Instead, the demo's sample opens with an example: a real second opinion that Claude
+Haiku 5.5 gave on that sample, recorded with a self-hosted install and marked as an example in the
+window. You can read it, select what it points at, and mark it done or dismiss it, all in your
+browser.
 
 ## Ask for one
 
