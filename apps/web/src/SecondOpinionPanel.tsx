@@ -65,11 +65,13 @@ type Props = {
   running?: boolean;
   /** Why "Get a second opinion" cannot run now; disables it. */
   unavailable?: string;
+  /** A line above the records (the demo says its record is a recorded example). */
+  note?: string;
 };
 
 /** The Second opinion window: every record since the last generation, newest first. */
 export function SecondOpinionPanel(props: Props) {
-  const { project, busy, running = false, onAsk, unavailable } = props;
+  const { project, busy, running = false, onAsk, unavailable, note } = props;
   const records = [...project.secondOpinions].sort((x, y) =>
     x.createdAt < y.createdAt ? 1 : x.createdAt > y.createdAt ? -1 : 0,
   );
@@ -87,6 +89,7 @@ export function SecondOpinionPanel(props: Props) {
         Get a second opinion
       </button>
       {unavailable && <p className="muted small">{unavailable}</p>}
+      {note && <p className="opinion-note small">{note}</p>}
       {records.length === 0 && <p className="muted">No second opinion yet.</p>}
       {records.map((o) => (
         <section

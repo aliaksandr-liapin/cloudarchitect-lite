@@ -101,7 +101,6 @@ export function ToolToggles({
   findings,
   advice,
   versions,
-  hidden = [],
   onToggle,
 }: {
   open: readonly ToolWindowId[];
@@ -110,8 +109,6 @@ export function ToolToggles({
   /** Open second-opinion advice. */
   advice: number;
   versions: number;
-  /** Windows without a toggle (the demo has no second opinion). */
-  hidden?: readonly ToolWindowId[];
   onToggle(id: ToolWindowId): void;
 }) {
   const count: Partial<Record<ToolWindowId, number>> = { findings, opinion: advice, versions };
@@ -119,7 +116,7 @@ export function ToolToggles({
     count[id] === undefined ? WINDOW_TITLES[id] : `${WINDOW_TITLES[id]} (${count[id]})`;
   return (
     <div className="tool-toggles seg">
-      {TOOL_WINDOWS.filter((id) => !hidden.includes(id)).map((id) => (
+      {TOOL_WINDOWS.map((id) => (
         <button
           key={id}
           type="button"

@@ -58,11 +58,13 @@ import {
 import {
   DEMO,
   DEMO_BANNER,
-  DEMO_HIDDEN_WINDOWS,
+  DEMO_EXAMPLE,
+  DEMO_OPINION_UNAVAILABLE,
+  demoExampleNote,
   REPO_URL,
   demoBootSelection,
   demoIconSource,
-  shownWindows,
+  withDemoExample,
 } from './demo';
 import { AiModelPanel, useModelChoice } from './models';
 import {
@@ -357,7 +359,8 @@ export function App() {
   useEffect(() => {
     const sample = migrateProject(samples.myblog);
     void bootProject(() => loadProject(sample.projectId), sample)
-      .then(({ project, storage }) => {
+      .then(({ project: loaded, storage }) => {
+        const project = DEMO ? withDemoExample(loaded, sample.projectId, DEMO_EXAMPLE) : loaded;
         storageDownRef.current = storage === 'unavailable';
         setStorageDown(storageDownRef.current);
         clearHistory();
@@ -992,21 +995,29 @@ export function App() {
   };
 
   /** Why "Get a second opinion" cannot run now, if it cannot. */
-  const opinionUnavailable = !project?.nodes.length
-    ? 'Draw or generate a diagram first.'
-    : modelState.offline
-      ? 'AI service unavailable.'
-      : setupPending
-        ? 'Finish setup first.'
-        : undefined;
+  const opinionUnavailable = DEMO
+    ? DEMO_OPINION_UNAVAILABLE
+    : !project?.nodes.length
+      ? 'Draw or generate a diagram first.'
+      : modelState.offline
+        ? 'AI service unavailable.'
+        : setupPending
+          ? 'Finish setup first.'
+          : undefined;
+
+  const example = DEMO ? DEMO_EXAMPLE : undefined;
+  /** The demo says its second opinion is a recorded example while the sample still has it. */
+  const demoNote =
+    example && project?.secondOpinions.some((o) => o.id === example.id)
+      ? demoExampleNote(example)
+      : undefined;
 
   const findings: Finding[] = useMemo(
     () => (project ? validateProject(project, awsCatalog) : []),
     [project],
   );
   const marks = useMemo(() => findingMarks(findings, project?.edges ?? []), [findings, project]);
-  // The demo has no second opinion: advice in an imported project gets no markers there.
-  const advised = useMemo(() => (project && !DEMO ? adviceMarks(project) : new Map()), [project]);
+  const advised = useMemo(() => (project ? adviceMarks(project) : new Map()), [project]);
   /** Open (and outdated) advice, the count on the Second opinion toggle. */
   const openAdvice = useMemo(
     () =>
@@ -1176,7 +1187,6 @@ export function App() {
   openWindowsRef.current = openWindows;
   const showWindow = useCallback((id: ToolWindowId) => {
     if (openWindowsRef.current.includes(id)) return;
-    if (DEMO && DEMO_HIDDEN_WINDOWS.includes(id)) return;
     const next = toggleWindow(openWindowsRef.current, id);
     openWindowsRef.current = next;
     setOpenWindows(next);
@@ -1349,27 +1359,22 @@ export function App() {
           findings={findings.length}
           advice={openAdvice}
           versions={versions.length}
-          hidden={DEMO ? DEMO_HIDDEN_WINDOWS : []}
           onToggle={toggleToolWindow}
         />
-        {!DEMO && (
-          <button
-            disabled={
-              busy ||
-              clarify !== undefined ||
-              reviewQuestions !== undefined ||
-              Boolean(opinionUnavailable)
-            }
-            title={
-              opinionUnavailable ?? 'AI advice specific to this app, based on its requirements'
-            }
-            aria-busy={reviewing || undefined}
-            onClick={() => void askSecondOpinion()}
-          >
-            {reviewing && <span className="spinner" aria-hidden="true" />}
-            Get a second opinion
-          </button>
-        )}
+        <button
+          disabled={
+            busy ||
+            clarify !== undefined ||
+            reviewQuestions !== undefined ||
+            Boolean(opinionUnavailable)
+          }
+          title={opinionUnavailable ?? 'AI advice specific to this app, based on its requirements'}
+          aria-busy={reviewing || undefined}
+          onClick={() => void askSecondOpinion()}
+        >
+          {reviewing && <span className="spinner" aria-hidden="true" />}
+          Get a second opinion
+        </button>
         <span className="spacer" />
         <div className="bar-actions" ref={barActions}>
           <button
@@ -1705,9 +1710,9 @@ export function App() {
             <Controls />
             <MarkScale />
           </ReactFlow>
-          {shownWindows(openWindows).length > 0 && (
+          {openWindows.length > 0 && (
             <div className="tool-windows">
-              {shownWindows(openWindows).map((id) => {
+              {openWindows.map((id) => {
                 const body =
                   id === 'add' ? (
                     project ? (
@@ -1751,6 +1756,7 @@ export function App() {
                         busy={busy || reviewQuestions !== undefined}
                         running={reviewing}
                         unavailable={opinionUnavailable}
+                        note={demoNote}
                         onAsk={() => void askSecondOpinion()}
                         onStatus={setStatus}
                         onSelect={(ids) => reveal(ids[0])}
@@ -1820,7 +1826,7 @@ export function App() {
                   selection={selected}
                   disabled={busy}
                   findings={findings}
-                  showAdvice={!DEMO}
+                  showAdvice
                   onEdit={(ops) => {
                     const removing = ops.some((o) => o.op === 'removeContainer');
                     void edit(ops, removing ? { toast: 'Container deleted' } : {});

@@ -21,18 +21,11 @@ describe('tool windows UI', () => {
     );
     expect(html).toContain('class="tool-toggles seg"');
   });
-  it('ToolToggles leaves out hidden windows', () => {
+  it('ToolToggles always offers the Second opinion window, with its open-advice count', () => {
     const html = render(
-      <ToolToggles
-        open={[]}
-        findings={0}
-        advice={0}
-        versions={0}
-        hidden={['opinion']}
-        onToggle={() => {}}
-      />,
+      <ToolToggles open={[]} findings={0} advice={7} versions={0} onToggle={() => {}} />,
     );
-    expect(html).not.toContain('Second opinion');
+    expect(html).toContain('Second opinion (7)');
   });
   it('PanelToggle shows and hides the side panel, saying which', () => {
     const open = render(<PanelToggle open onToggle={() => {}} />);
