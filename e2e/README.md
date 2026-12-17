@@ -40,6 +40,27 @@ PORT=4010 CONTROL_PORT=4011 FIXTURES=e2e/fixtures/fixtures.json node e2e/fake-ai
   runs every spec in turn.
   `E2E_IMAGES=ghcr` uses the published images instead of a local build, at `E2E_VERSION` (for
   example `0.5.0`; the default image tag in `compose.yaml` when unset).
+- `pnpm visual` — the visual check: `tests/manual.spec.ts` walks the app the way the user manual
+  describes it and compares each screen with its screenshot in `docs/manual/images/` (no
+  tolerance). Every changed screen is reported in one run, with `<screen>-expected.png`,
+  `-actual.png` and `-diff.png` in `test-results/`.
+- `pnpm --filter @cloudarchitect/e2e manual` — the same walk, rewriting the screenshots that
+  changed (`--update-snapshots=changed`). Commit them with the change that caused them.
+
+## Visual check
+
+The manual's screenshots are the baselines, so they must render the same on every machine:
+
+- **Browser in Docker.** `src/browser-server.ts` starts `playwright run-server` in Playwright's
+  Linux image (`mcr.microsoft.com/playwright:v<version>-noble`, the version of `@playwright/test`)
+  on port 3100. The runner connects to it, and `exposeNetwork: '<loopback>'` sends the browser's
+  requests to `localhost` back through the runner, so it reaches the stack on port 8080.
+- **Fonts.** The image maps `system-ui` and `sans-serif` to a CJK font without bold;
+  `src/fonts.conf` maps them to Liberation Sans.
+- **Fixed values.** A fixed page clock and timezone (UTC), the second opinion's `createdAt` pinned
+  by a route, and a fixed example setup code typed in for the Welcome screen.
+
+A new Playwright version changes the image, so expect to regenerate the screenshots with it.
 
 ## CI
 
@@ -47,6 +68,9 @@ The `Browser end-to-end (<setup>)` jobs run one spec each: in `ci.yml` on every 
 push to `main` (local build), and in `release.yml` after a tag is published (`E2E_IMAGES=ghcr`).
 To add a setup, add `tests/<setup>.spec.ts` and the setup to the `matrix.setup` list of both jobs.
 On failure, `test-results/` (traces, screenshots, compose logs) is uploaded as an artifact.
+
+The `Visual check (manual screenshots)` job in `ci.yml` runs `pnpm visual` on every pull request
+and push to `main`; on failure its `visual-diffs` artifact holds the images.
 
 ## Fixtures
 

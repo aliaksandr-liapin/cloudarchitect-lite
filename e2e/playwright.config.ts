@@ -3,10 +3,13 @@
  * Docker stack (see src/stack.ts); `E2E_SETUP=claude|gemini|all` picks one, unset runs all three
  * in turn. Uses the installed Chrome, so no browser download.
  *
- * `E2E_SETUP=manual` instead runs only tests/manual.spec.ts, which saves the user manual's
- * screenshots (pnpm manual); it is never part of a normal run.
+ * `E2E_SETUP=manual` instead runs only tests/manual.spec.ts: the user manual's screenshots, taken
+ * in a Linux browser in Docker (src/browser-server.ts) and compared with the committed ones in
+ * docs/manual/images/. `pnpm manual` rewrites the ones that changed; `pnpm visual` only compares
+ * (the CI visual check). Never part of a normal run.
  */
 import { defineConfig } from '@playwright/test';
+import { BROWSER_WS } from './src/browser-server.ts';
 
 const SETUPS = ['claude', 'gemini', 'all'] as const;
 const selected = process.env.E2E_SETUP;
@@ -26,16 +29,37 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    channel: 'chrome',
     baseURL: 'http://localhost:8080',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     acceptDownloads: true,
   },
+  ...(MANUAL && { globalSetup: './src/manual-global-setup.ts' }),
+  // The manual screenshots are the baselines: tests/manual.spec.ts names each by its file.
+  snapshotPathTemplate: '{testDir}/../../docs/manual/images/{arg}{ext}',
+  expect: {
+    toHaveScreenshot: {
+      // Same image, same browser: no tolerance, so a one-pixel line still counts.
+      maxDiffPixels: 0,
+      animations: 'disabled',
+      caret: 'hide',
+      scale: 'css',
+    },
+  },
   projects: MANUAL
-    ? [{ name: 'manual', testMatch: 'manual.spec.ts' }]
+    ? [
+        {
+          name: 'manual',
+          testMatch: 'manual.spec.ts',
+          use: {
+            connectOptions: { wsEndpoint: BROWSER_WS, exposeNetwork: '<loopback>' },
+          },
+        },
+      ]
     : SETUPS.filter((s) => !selected || s === selected).map((s) => ({
         name: s,
         testMatch: `${s}.spec.ts`,
+        // The installed Chrome, so no browser download.
+        use: { channel: 'chrome' },
       })),
 });

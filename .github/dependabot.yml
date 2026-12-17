@@ -5,6 +5,11 @@ updates:
     schedule: { interval: weekly }
     open-pull-requests-limit: 10
     groups:
+      # A Playwright update changes the browser image of the visual check, so its PR needs the
+      # manual screenshots regenerated (pnpm --filter @cloudarchitect/e2e manual). Kept apart so
+      # it doesn't hold up the other updates.
+      playwright:
+        patterns: ['@playwright/*', 'playwright*']
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: github-actions
