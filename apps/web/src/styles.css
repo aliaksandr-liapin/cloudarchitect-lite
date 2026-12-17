@@ -1,3 +1,11 @@
+/*
+ * Layer order: our generic element rules (`base`) come before React Flow's own styles (`xyflow`,
+ * which xyflow 13 ships as `@layer xyflow`), so the library wins wherever both set a property.
+ * Everything else in this file is unlayered and beats both. main.tsx imports this file before
+ * App, so this statement is the first `@layer` the browser sees and fixes the order.
+ */
+@layer base, xyflow;
+
 :root {
   --bg: #f7f8fa;
   --panel: #ffffff;
@@ -60,9 +68,11 @@
 * {
   box-sizing: border-box;
 }
-body {
-  margin: 0;
-  background: var(--bg);
+@layer base {
+  body {
+    margin: 0;
+    background: var(--bg);
+  }
 }
 .app {
   display: flex;
@@ -106,23 +116,25 @@ body {
 .bar-actions {
   margin-left: auto;
 }
-button {
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
-  min-height: 32px;
-  padding: 5px 12px;
-  border: 1px solid var(--control-line);
-  border-radius: 6px;
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  transition:
-    background-color 0.12s,
-    border-color 0.12s,
-    color 0.12s;
+@layer base {
+  button {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    min-height: 32px;
+    padding: 5px 12px;
+    border: 1px solid var(--control-line);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition:
+      background-color 0.12s,
+      border-color 0.12s,
+      color 0.12s;
+  }
 }
 /* Joined buttons: the window toggles, and Undo/Redo. */
 .seg {
@@ -155,11 +167,19 @@ button {
   width: 16px;
   height: 16px;
 }
-/* React Flow's zoom controls keep their own compact look. xyflow 13 puts its styles in a CSS layer,
-   so the general button rules above win unless reset here. */
+/* React Flow's zoom controls in our colours, through the library's own variables. */
+.react-flow {
+  --xy-controls-button-background-color: var(--panel);
+  --xy-controls-button-background-color-hover: var(--hover);
+  --xy-controls-button-color: var(--text);
+  --xy-controls-button-color-hover: var(--text);
+  --xy-controls-button-border-color: var(--control-line);
+  --xy-controls-box-shadow: 0 0 0 1px var(--control-line), var(--shadow-sm);
+}
+/* Its layered styles already win over the `base` button rule for padding, border, background and
+   size; these are the properties it doesn't set at all, so the base values would still leak in. */
 .react-flow__controls-button {
   min-height: 0;
-  padding: 4px;
   font-weight: inherit;
   box-shadow: none;
   border-radius: 0;
@@ -189,8 +209,10 @@ a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-a {
-  color: var(--accent);
+@layer base {
+  a {
+    color: var(--accent);
+  }
 }
 button.link {
   border: none;

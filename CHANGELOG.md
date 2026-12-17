@@ -7,6 +7,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 ### Changed
 
 - Demo: the public demo now shows the second opinion. Its sample comes with a real second opinion recorded from Claude Haiku 5.5 (7 pieces of advice, with markers on the canvas and under **Advice** in Details), marked as an example in the window. **Get a second opinion** is greyed out there with the reason: the demo has no AI. Manual: [Second opinion](docs/manual/07-second-opinion.md).
+- Editor: the canvas zoom controls take their colours from React Flow's own theme variables, and the app's generic button and link styles sit in a CSS layer below React Flow's, so they no longer override the library's styles. The controls look the same, with a single line between buttons; the React Flow attribution link is grey again.
 
 ## [0.5.1] - 2026-12-11
 
