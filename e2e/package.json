@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
     "record": "tsx src/record.ts",
-    "manual": "E2E_SETUP=manual playwright test"
+    "manual": "E2E_SETUP=manual playwright test --update-snapshots=changed",
+    "visual": "E2E_SETUP=manual playwright test"
   },
   "devDependencies": {
     "@cloudarchitect/catalog": "workspace:*",

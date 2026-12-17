@@ -35,4 +35,4 @@ editor in your browser. Everything except generation and the second opinion work
 | Select with a box         | Shift-drag on the canvas | Shift-drag on the canvas |
 
 _The screenshots are generated from the running app (`pnpm --filter @cloudarchitect/e2e manual`),
-so they match the version of this manual._
+so they match the version of this manual. CI compares them with the app on every pull request._

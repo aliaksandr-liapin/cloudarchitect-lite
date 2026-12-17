@@ -49,7 +49,8 @@ change that does not fit the [roadmap](docs/product/roadmap.md) or the
 ### Set up
 
 You need Node.js 24 or newer (the repository pins 26 in `.nvmrc`), pnpm 10.32.1 and Git. Docker is
-only needed to test the containers; Google Chrome only to regenerate screenshots.
+only needed to test the containers and the manual's screenshots; Google Chrome only for the browser
+end-to-end test.
 
 ```bash
 git clone https://github.com/<you>/cloudarchitect-lite.git   # your fork
@@ -88,8 +89,21 @@ The editor, validation and export work without an API key. More in the
    It builds the images from your checkout and never reads the repo-root `.env`, so your real API
    keys are not used. See [e2e/README.md](e2e/README.md).
 
+   The user manual's screenshots are also the visual check's baselines. Both run in Playwright's
+   Linux browser image in Docker, so the result is the same on any machine (needs Docker and port
+   8080 free):
+
+   ```bash
+   pnpm visual                                # compare every screen with docs/manual/images/
+   pnpm --filter @cloudarchitect/e2e manual   # accept a change: rewrite the screenshots that changed
+   ```
+
+   A pull request that changes how a screen looks must include the updated screenshots; commit
+   only the ones the second command rewrote.
+
 5. Open a pull request using the template. CI runs the same checks plus a security scan, an
-   install smoke test and the browser end-to-end test.
+   install smoke test, the browser end-to-end test and the visual check. When the visual check
+   fails, its `visual-diffs` artifact has the expected, actual and diff image of every changed screen.
 6. A maintainer reviews it. The pull request is squash-merged with a
    [Conventional Commits](https://www.conventionalcommits.org/) title, for example
    `feat(domain): add VR-026 rule` or `fix(web): keep the selection after export`.
