@@ -1,6 +1,6 @@
 {
   "name": "@cloudarchitect/gateway",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "type": "module",
   "description": "AI gateway: setup wizard, spending limits, LLM calls. Runs on Node.",

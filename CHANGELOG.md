@@ -4,11 +4,14 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-18
+
 ### Changed
 
 - Demo: the public demo now shows the second opinion. Its sample comes with a real second opinion recorded from Claude Haiku 5.5 (7 pieces of advice, with markers on the canvas and under **Advice** in Details), marked as an example in the window. **Get a second opinion** is greyed out there with the reason: the demo has no AI. Manual: [Second opinion](docs/manual/07-second-opinion.md).
 - Editor: the canvas zoom controls take their colours from React Flow's own theme variables, and the app's generic button and link styles sit in a CSS layer below React Flow's, so they no longer override the library's styles. The controls look the same, with a single line between buttons; the React Flow attribution link is grey again.
 - Manual: the screenshots are now rendered in Playwright's Linux browser image (Liberation Sans instead of the Mac system font), so they come out the same on any machine. CI compares them with the app on every pull request (the new visual check).
+- Dependencies: the gateway runs on Hono 5, and other libraries and GitHub Actions are updated to their latest minor and patch versions.
 
 ## [0.5.1] - 2026-12-11
 
@@ -195,7 +198,8 @@ First tagged pre-alpha. AI generation is not implemented yet.
 - CI: lint, typecheck, tests, build, eval harness, image builds with Trivy scans, install smoke test, CodeQL (fails on any finding), `pnpm audit`, gitleaks; release workflow with SBOM and build provenance.
 - Apache-2.0 license, NOTICE, code of conduct, support guide; README screenshots and an illustrated setup guide (`pnpm screenshots` regenerates them).
 
-[Unreleased]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/aliaksandr-liapin/cloudarchitect-lite/compare/v0.3.1...v0.4.0
