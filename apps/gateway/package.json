@@ -15,7 +15,7 @@
     "@cloudarchitect/catalog": "workspace:*",
     "@cloudarchitect/domain": "workspace:*",
     "@cloudarchitect/generator": "workspace:*",
-    "@hono/node-server": "^2.1.12",
+    "@hono/node-server": "^2.1.13",
     "hono": "^5.0.3",
     "zod": "^4.6.7"
   },
