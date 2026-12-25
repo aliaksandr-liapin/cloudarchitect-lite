@@ -15,8 +15,8 @@
     "@cloudarchitect/catalog": "workspace:*",
     "@cloudarchitect/domain": "workspace:*",
     "@cloudarchitect/generator": "workspace:*",
-    "@hono/node-server": "^2.1.12",
-    "hono": "^5.0.3",
+    "@hono/node-server": "^2.1.13",
+    "hono": "^5.0.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
