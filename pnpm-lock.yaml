@@ -91,8 +91,8 @@ importers:
         specifier: ^0.12.2
         version: 0.12.2
       html-to-image:
-        specifier: 1.11.13
-        version: 1.11.13
+        specifier: 2.3.71
+        version: 2.3.71
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1588,8 +1588,8 @@ packages:
   hookified@2.2.0:
     resolution: {integrity: sha512-p/LgFzRN5FeoD3DLS6bkUapeye6E4SI6yJs6KetENd18S+FBthqYq2amJUWpt5z0EQwwHemidjY5OqJGEKm5uA==}
 
-  html-to-image@1.11.13:
-    resolution: {integrity: sha512-cuOPoI7WApyhBElTTb9oqsawRvZ0rHhaHwghRLlTuffoD1B2aDemlCruLeZrUIIdvG7gs9xeELEPm6PhuASqrg==}
+  html-to-image@2.3.71:
+    resolution: {integrity: sha512-wnpoPiUMdesnbXRqA+DKNrYLYB6U8tPB82IAx3vfERJ9LPL63cqXvw/VjynG8LGAuErPyUu+7IUJaS5SOsoWGQ==}
 
   https-proxy-agent@7.0.6:
     resolution: {integrity: sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw==}
@@ -3295,7 +3295,7 @@ snapshots:
 
   hookified@2.2.0: {}
 
-  html-to-image@1.11.13: {}
+  html-to-image@2.3.71: {}
 
   https-proxy-agent@7.0.6:
     dependencies:
